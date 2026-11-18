@@ -25,6 +25,9 @@ interface AuditLogDao {
     @Query("SELECT * FROM audit_logs WHERE entity_id = :entityId ORDER BY timestamp DESC")
     fun getLogsForEntity(entityId: String): Flow<List<AuditLogEntity>>
 
+    @Query("SELECT * FROM audit_logs WHERE entity_type = :type AND entity_id = :id ORDER BY rowid DESC LIMIT 1")
+    suspend fun getLatestForEntity(type: String, id: String): AuditLogEntity?
+
     @Query("SELECT COUNT(*) FROM audit_logs")
     suspend fun getCount(): Int
 }

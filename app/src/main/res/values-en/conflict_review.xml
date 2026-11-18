@@ -1,0 +1,32 @@
+<resources>
+    <string name="conflict_title">Review cloud changes</string>
+    <string name="conflict_none">There are no records to review. Check cloud connection status.</string>
+    <string name="conflict_record">Record</string>
+    <string name="conflict_group">Cloud record group</string>
+    <string name="conflict_group_help">This group cannot be read. Try again after updating the app. Original records will be kept.</string>
+    <string name="conflict_retry">Try again</string>
+    <string name="conflict_retry_done">The records will be checked again.</string>
+    <string name="conflict_retry_blocked">The group still cannot be read. Original records are kept.</string>
+    <string name="conflict_load_error">Could not open records for review.</string>
+    <string name="conflict_compare">On phone:\n%1$s\n\nIn cloud:\n%2$s\n\nIf records belong together, this choice applies to the complete group.</string>
+    <string name="conflict_keep_cloud">Keep cloud</string>
+    <string name="conflict_send_correction">Send phone record</string>
+    <string name="conflict_reason_hint">Reason for your choice</string>
+    <string name="conflict_reason_required">A reason is required</string>
+    <string name="conflict_confirm">Confirm</string>
+    <string name="conflict_done">Choice saved. Cloud status will be checked again.</string>
+    <string name="conflict_review_blocked">This record cannot yet be changed. Check earlier uploads and related records; everything is preserved.</string>
+    <string name="conflict_unavailable">Details unavailable</string>
+    <string name="conflict_field_name">Name</string><string name="conflict_field_amount">Amount</string>
+    <string name="conflict_field_quantity">Quantity</string><string name="conflict_field_unit">Unit</string>
+    <string name="conflict_field_rate">Rate</string><string name="conflict_field_method">Method</string>
+    <string name="conflict_field_category">Category</string><string name="conflict_field_notes">Notes</string>
+    <string name="conflict_field_deleted">Deleted</string><string name="conflict_yes">Yes</string><string name="conflict_no">No</string>
+    <string name="conflict_farm_preview">Preview bill review</string>
+    <string name="conflict_farm_preview_prompt">Check a read-only bill snapshot and local operations. This does not change any record.</string>
+    <string name="conflict_farm_preview_state">Read-only preview; no rebase will be submitted.</string>
+    <string name="conflict_farm_preview_version">Cloud version %1$d · feed watermark %2$d</string>
+    <string name="conflict_farm_preview_operations">Related pending local operations: %1$d</string>
+    <string name="conflict_farm_preview_digest">Cloud / local fingerprint: %1$s / %2$s</string>
+    <string name="conflict_farm_preview_not_ready">A safe bill rebase is not available yet. Earlier uploads may be uncertain, or a reviewed command may be missing. Keep this review open and preserve the phone and cloud records.</string>
+</resources>

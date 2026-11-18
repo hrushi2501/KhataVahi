@@ -8,6 +8,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Toast
+import com.farmeraccounts.presentation.base.DurableFormFragment
+import kotlinx.serialization.json.*
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -28,7 +30,10 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-class RecordExpenseFragment : Fragment() {
+class RecordExpenseFragment : DurableFormFragment() {
+
+    override val draftKind = "EXPENSE"
+    override fun bindDraftAction(actionId: String) = viewModel.bindAction(actionId)
 
     private var _binding: FragmentRecordExpenseBinding? = null
     private val binding get() = _binding!!
@@ -105,19 +110,19 @@ class RecordExpenseFragment : Fragment() {
 
     private fun setupSaveButton() {
         binding.btnSaveExpense.setOnClickListener {
-            if (viewModel.isSaving.value || viewModel.saveCompleted.value) return@setOnClickListener
+            if (!draftReady || viewModel.isSaving.value || viewModel.saveCompleted.value) return@setOnClickListener
             if (!validateForm()) return@setOnClickListener
             binding.tvSaveError.visibility = View.GONE
             val amountStr = binding.etAmount.text?.toString() ?: ""
             val notes = binding.etNotes.text?.toString()
 
-            viewModel.saveExpense(
+            afterDraftSaved { viewModel.saveExpense(
                 category = selectedCategory,
                 tractorId = selectedTractor?.id,
                 amountStr = amountStr,
                 expenseDate = selectedExpenseDate,
                 notes = notes
-            ) {}
+            ) {} }
         }
     }
 
@@ -133,14 +138,19 @@ class RecordExpenseFragment : Fragment() {
                 launch {
                     viewModel.saveCompleted.collect { completed ->
                         if (completed) {
-                            Toast.makeText(requireContext(), R.string.saved_on_phone, Toast.LENGTH_SHORT).show()
-                            (activity as? Navigator)?.navigateBack()
+                            finishSavedDraft()
                         }
                     }
                 }
 
                 launch {
                     viewModel.tractors.collect { tractorList ->
+                        val wanted = selectedTractor?.id ?: restoredTractorId
+                        if (wanted != null && !viewModel.referencesLoading.value) {
+                            selectedTractor = tractorList.find { it.id == wanted }
+                            restoredTractorId = wanted
+                            binding.tilTractor.error = if (selectedTractor == null) getString(R.string.reference_changed) else null
+                        }
                         val options = mutableListOf<String>()
                         options.add(getString(R.string.all_tractors))
                         tractorList.forEach { t -> options.add(t.localizedDisplayName()) }
@@ -150,15 +160,20 @@ class RecordExpenseFragment : Fragment() {
                         if (selectedTractor == null && restoredTractorId != null) {
                             selectedTractor = tractorList.find { it.id == restoredTractorId }
                         }
-                        binding.actvTractor.setText(selectedTractor?.localizedDisplayName() ?: options[0], false)
+                        binding.actvTractor.setText(selectedTractor?.localizedDisplayName() ?: if (restoredTractorId != null) "" else options[0], false)
 
                         binding.actvTractor.setOnItemClickListener { _, _, position, _ ->
                             restoredTractorId = null
+                            binding.tilTractor.error = null
                             selectedTractor = if (position > 0) tractorList[position - 1] else null
                         }
                     }
                 }
 
+                launch {
+                    kotlinx.coroutines.flow.combine(viewModel.referencesLoading, viewModel.referenceError) { loading, failed -> loading to failed }
+                        .collect { (loading, failed) -> showReferenceStatus(loading, failed, viewModel::retryReferences) }
+                }
                 launch {
                     viewModel.saveError.collect { error ->
                         error?.let {
@@ -173,12 +188,28 @@ class RecordExpenseFragment : Fragment() {
 
     private fun validateForm(): Boolean {
         var firstInvalid: View? = null
+        if (restoredTractorId != null && selectedTractor == null) {
+            binding.tilTractor.error = getString(R.string.reference_changed)
+            firstInvalid = binding.actvTractor
+        }
         binding.tilAmount.error = if (!FormValidation.positiveAmount(binding.etAmount.text?.toString())) {
             if (firstInvalid == null) firstInvalid = binding.etAmount
             getString(R.string.error_amount)
         } else null
         firstInvalid?.requestFocus()
         return firstInvalid == null
+    }
+
+    override fun draftExtras() = buildJsonObject {
+        put("tractor", selectedTractor?.id ?: restoredTractorId); put("category", selectedCategory.name); put("date", selectedExpenseDate)
+    }
+    override fun restoreDraftExtras(extras: JsonObject) {
+        restoredTractorId = extras["tractor"]?.jsonPrimitive?.contentOrNull ?: restoredTractorId
+        extras["category"]?.jsonPrimitive?.contentOrNull?.let { selectedCategory = ExpenseCategory.valueOf(it) }
+        selectedExpenseDate = extras["date"]?.jsonPrimitive?.longOrNull ?: selectedExpenseDate
+        selectedTractor = viewModel.tractors.value.find { it.id == restoredTractorId }
+        binding.actvTractor.setText(selectedTractor?.localizedDisplayName() ?: getString(R.string.all_tractors), false)
+        setupCategoryDropdown(); setupDatePicker()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

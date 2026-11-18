@@ -383,6 +383,18 @@ class FinancialLogicTest {
         assertEquals(50000L, totals.netCashFlowPaise)
     }
 
+    @Test
+    fun `ledger overflow fails explicitly instead of wrapping the balance`() = runBlocking {
+        customerRepository.addCustomer(Customer("c", "Overflow"))
+        for ((id, amount) in listOf("a" to Long.MAX_VALUE, "b" to 1L)) {
+            workRepository.addWorkEntry(WorkEntry(id, "c", "t", "Work", 1L, 1_000, QuantityUnit.BIGHA, amount, amount, createdAt = 1L))
+        }
+        try {
+            getCustomerLedgerUseCase("c")
+            org.junit.Assert.fail("Out-of-range ledger must fail explicitly")
+        } catch (_: ArithmeticException) { }
+    }
+
     private fun createSampleCustomer(name: String) = Customer(
         id = UUID.randomUUID().toString(),
         name = name,

@@ -1,0 +1,9 @@
+<resources>
+    <string name="adoption_title">Review before connecting cloud</string>
+    <string name="adoption_preview">Account: %1$s\nRecords on this phone: %2$d\nCloud records: %3$s\nMatching record IDs: %4$d\n\nExisting records will be kept. Matching records will need review.</string>
+    <string name="adoption_yes">Present</string>
+    <string name="adoption_no">None</string>
+    <string name="adoption_approve">Reviewed, continue</string>
+    <string name="adoption_error">The ledger changed or could not be checked. Please try again.</string>
+    <string name="adoption_loading">Checking records…</string>
+</resources>

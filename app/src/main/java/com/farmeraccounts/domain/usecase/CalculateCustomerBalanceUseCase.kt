@@ -18,7 +18,7 @@ class CalculateCustomerBalanceUseCase(
     suspend operator fun invoke(customerId: String): CustomerBalance {
         val totalWorkPaise = workRepository.getTotalWorkPaiseForCustomer(customerId)
         val totalPaidPaise = paymentRepository.getTotalPaidPaiseForCustomer(customerId)
-        val outstandingPaise = totalWorkPaise - totalPaidPaise
+        val outstandingPaise = Math.subtractExact(totalWorkPaise, totalPaidPaise)
 
         return CustomerBalance(
             customerId = customerId,

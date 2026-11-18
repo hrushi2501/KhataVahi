@@ -21,7 +21,7 @@ interface WorkEntryDao {
     @Upsert
     suspend fun upsert(workEntry: WorkEntryEntity)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertAll(workEntries: List<WorkEntryEntity>)
 
     @Update

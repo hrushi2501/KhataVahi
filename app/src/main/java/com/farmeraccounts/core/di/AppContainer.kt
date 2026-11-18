@@ -130,7 +130,7 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
     }
 
     override val supabaseClient: SupabaseClient? by lazy {
-        SupabaseClientProvider.createClient()
+        SupabaseClientProvider.createClient(context)
     }
 
     override val authRepository: AuthRepository by lazy {
@@ -138,7 +138,7 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
     }
 
     override val outboxSyncProcessor: OutboxSyncProcessor? by lazy {
-        supabaseClient?.let { OutboxSyncProcessor(database, it) }
+        supabaseClient?.let { OutboxSyncProcessor(database, it) { owner -> authRepository.isCloudAuthorized(owner) } }
     }
 
     override val cloudHydrationManager: CloudHydrationManager? by lazy {

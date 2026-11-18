@@ -48,7 +48,7 @@ class RoomMigration3To4Test {
         helper.writableDatabase
         helper.close()
         val migrated = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(AppDatabase.MIGRATION_3_4).allowMainThreadQueries().build()
+            .addMigrations(AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7).allowMainThreadQueries().build()
         try {
             assertEquals("Farmer", migrated.customerDao().getById("c")!!.name)
             assertEquals(1, migrated.outboxDao().getPendingCount())

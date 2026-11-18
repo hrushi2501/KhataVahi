@@ -1,5 +1,7 @@
 package com.farmeraccounts.core.network
 
+import android.content.Context
+import com.farmeraccounts.data.sync.SyncRunPreferences
 import com.farmeraccounts.BuildConfig
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
@@ -12,7 +14,7 @@ import io.github.jan.supabase.postgrest.Postgrest
  */
 object SupabaseClientProvider {
 
-    fun createClient(): SupabaseClient? {
+    fun createClient(context: Context): SupabaseClient? {
         val url = BuildConfig.SUPABASE_URL.trim()
         val key = BuildConfig.SUPABASE_PUBLISHABLE_KEY.trim()
 
@@ -27,6 +29,7 @@ object SupabaseClientProvider {
             ) {
                 install(Auth) {
                     alwaysAutoRefresh = true
+                    sessionManager = EncryptedSessionManager.create(context, url) { SyncRunPreferences(context).boundOwner() }
                 }
                 install(Postgrest)
             }

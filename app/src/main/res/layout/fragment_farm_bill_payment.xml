@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/background" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+        <TextView android:id="@+id/tvFarmPaymentTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/farm_record_payment" android:textSize="24sp" android:textColor="@color/text_primary" />
+        <TextView android:id="@+id/tvBillOutstanding" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/farm_payable" android:textSize="18sp" android:textColor="@color/text_primary" />
+        <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:hint="@string/farm_payment_amount">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etBillPayment" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:inputType="numberDecimal" android:textSize="18sp" android:maxLength="64" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:hint="@string/farm_payment_date">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etBillPaymentDate" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:inputType="date" android:textSize="18sp"  />
+        </com.google.android.material.textfield.TextInputLayout>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:labelFor="@id/spBillPaymentMethod" android:text="@string/farm_payment_method" android:textColor="@color/text_primary" android:textSize="18sp" />
+        <Spinner android:id="@+id/spBillPaymentMethod" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" />
+        <TextView android:id="@+id/tvFarmPaymentError" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/save_failed" android:textSize="18sp" android:textColor="@color/text_primary" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnSaveBillPayment" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:minHeight="56dp" android:textSize="18sp" android:text="@string/farm_record_payment" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

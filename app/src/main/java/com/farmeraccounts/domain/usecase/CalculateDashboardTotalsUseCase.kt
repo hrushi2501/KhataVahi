@@ -21,19 +21,19 @@ class CalculateDashboardTotalsUseCase(
         for (customer in customers) {
             val workPaise = workRepository.getTotalWorkPaiseForCustomer(customer.id)
             val paidPaise = paymentRepository.getTotalPaidPaiseForCustomer(customer.id)
-            val balance = workPaise - paidPaise
+            val balance = Math.subtractExact(workPaise, paidPaise)
 
             if (balance > 0L) {
-                totalReceivables += balance
+                totalReceivables = Math.addExact(totalReceivables, balance)
             } else if (balance < 0L) {
-                totalAdvances += -balance
+                totalAdvances = Math.addExact(totalAdvances, Math.negateExact(balance))
             }
         }
 
         val totalWorkRevenue = workRepository.getTotalWorkRevenueFlow().first()
         val totalPaymentsCollected = paymentRepository.getTotalPaymentsCollectedFlow().first()
         val totalExpenses = expenseRepository.getTotalExpensesFlow().first()
-        val netCashFlow = totalPaymentsCollected - totalExpenses
+        val netCashFlow = Math.subtractExact(totalPaymentsCollected, totalExpenses)
 
         return DashboardTotals(
             totalReceivablesPaise = totalReceivables,

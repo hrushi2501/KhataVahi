@@ -13,7 +13,7 @@ object NumericInputNormalizer {
      * Strips commas, currency symbols, and extra spaces.
      */
     fun normalizeDigits(input: String?): String {
-        if (input.isNullOrBlank()) return ""
+        if (input.isNullOrBlank() || input.length > MAX_INPUT_LENGTH) return ""
         val sb = StringBuilder()
         for (ch in input.trim()) {
             when (ch) {
@@ -32,44 +32,38 @@ object NumericInputNormalizer {
         return sb.toString()
     }
 
-    /**
-     * Converts rupee input string (e.g. "1250", "૧૨૫૦", "50.25", "૫૦.૨૫") into Long integer paise.
-     * Guaranteed zero floating-point conversions.
-     */
-    fun parseRupeesToPaise(input: String?): Long {
-        val normalized = normalizeNumericInput(input) ?: return 0L
-        if (normalized.isEmpty()) return 0L
-        val negative = normalized.startsWith('-')
-        val number = if (negative) normalized.drop(1) else normalized
-        val parts = number.split('.')
-        if (parts.size > 2 || parts.any { part -> part.any { !it.isDigit() } }) return 0L
-        if (parts.sumOf { it.length } == 0 || (parts.size == 2 && parts[1].length > 2)) return 0L
+    const val MAX_INPUT_LENGTH = 64
 
-        val rupees = parts[0].ifEmpty { "0" }
-        val paise = parts.getOrElse(1) { "" }.padEnd(2, '0').ifEmpty { "00" }
-        val value = BigInteger(rupees).multiply(BigInteger.valueOf(100L))
-            .add(BigInteger(paise))
-            .let { if (negative) it.negate() else it }
-        return value.takeIf { it >= LONG_MIN && it <= LONG_MAX }?.toLong() ?: 0L
+    enum class ParseError { EMPTY, TOO_LONG, MALFORMED, PRECISION, OUT_OF_RANGE }
+
+    sealed interface ParseResult {
+        data class Valid(val value: Long) : ParseResult
+        data class Invalid(val reason: ParseError) : ParseResult
     }
 
-    /**
-     * Converts land/quantity input string (e.g. "2.5", "૨.૫", "3", "૩") into scaled integer units.
-     */
-    fun parseQuantityToScaled(input: String?): Long {
-        val normalized = normalizeNumericInput(input) ?: return 0L
-        if (normalized.isEmpty()) return 0L
+    fun parseMoney(input: String?): ParseResult = parseScaled(input, 2)
+    fun parseQuantity(input: String?): ParseResult = parseScaled(input, 3)
+
+    /** Compatibility for existing positive-field callers; new UI uses typed parsing. */
+    fun parseRupeesToPaise(input: String?): Long = (parseMoney(input) as? ParseResult.Valid)?.value ?: 0L
+    fun parseQuantityToScaled(input: String?): Long = (parseQuantity(input) as? ParseResult.Valid)?.value ?: 0L
+
+    private fun parseScaled(input: String?, decimals: Int): ParseResult {
+        if (input != null && input.length > MAX_INPUT_LENGTH) return ParseResult.Invalid(ParseError.TOO_LONG)
+        val normalized = normalizeNumericInput(input) ?: return ParseResult.Invalid(ParseError.MALFORMED)
+        if (normalized.isEmpty()) return ParseResult.Invalid(ParseError.EMPTY)
         val negative = normalized.startsWith('-')
         val number = if (negative) normalized.drop(1) else normalized
         val parts = number.split('.')
-        if (parts.size > 2 || parts.any { part -> part.any { !it.isDigit() } }) return 0L
-        if (parts.sumOf { it.length } == 0 || (parts.size == 2 && parts[1].length > 3)) return 0L
-
+        if (parts.size > 2 || parts.any { part -> part.any { it !in '0'..'9' } } ||
+            parts.sumOf { it.length } == 0) return ParseResult.Invalid(ParseError.MALFORMED)
+        if (parts.size == 2 && parts[1].length > decimals) return ParseResult.Invalid(ParseError.PRECISION)
         val whole = BigInteger(parts[0].ifEmpty { "0" })
-        val fraction = BigInteger(parts.getOrElse(1) { "" }.padEnd(3, '0').ifEmpty { "000" })
-        val value = whole.multiply(BigInteger.valueOf(ScaledQuantity.SCALE)).add(fraction)
+        val fraction = BigInteger(parts.getOrElse(1) { "" }.padEnd(decimals, '0'))
+        val value = whole.multiply(BigInteger.TEN.pow(decimals)).add(fraction)
             .let { if (negative) it.negate() else it }
-        return value.takeIf { it >= LONG_MIN && it <= LONG_MAX }?.toLong() ?: 0L
+        return if (value in LONG_MIN..LONG_MAX) ParseResult.Valid(value.toLong())
+            else ParseResult.Invalid(ParseError.OUT_OF_RANGE)
     }
 
     /** Return only supported display characters and digits; unknown characters invalidate input. */

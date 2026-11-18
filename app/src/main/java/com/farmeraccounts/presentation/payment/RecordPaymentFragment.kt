@@ -8,6 +8,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Toast
+import com.farmeraccounts.presentation.base.DurableFormFragment
+import kotlinx.serialization.json.*
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -30,7 +32,10 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-class RecordPaymentFragment : Fragment() {
+class RecordPaymentFragment : DurableFormFragment() {
+
+    override val draftKind = "PAYMENT"
+    override fun bindDraftAction(actionId: String) = viewModel.bindAction(actionId)
 
     private var _binding: FragmentRecordPaymentBinding? = null
     private val binding get() = _binding!!
@@ -45,6 +50,7 @@ class RecordPaymentFragment : Fragment() {
 
     private var selectedCustomer: Customer? = null
     private var selectedWorkEntry: WorkEntry? = null
+    private var invalidWorkSelection = false
     private var selectedPaymentMethod: PaymentMethod = PaymentMethod.CASH
     private var selectedPaymentDate: Long = System.currentTimeMillis()
 
@@ -123,21 +129,21 @@ class RecordPaymentFragment : Fragment() {
 
     private fun setupSaveButton() {
         binding.btnSavePayment.setOnClickListener {
-            if (viewModel.isSaving.value || viewModel.saveCompleted.value) return@setOnClickListener
+            if (!draftReady || viewModel.isSaving.value || viewModel.saveCompleted.value) return@setOnClickListener
             if (!validateForm()) return@setOnClickListener
             binding.tvSaveError.visibility = View.GONE
             val customerId = selectedCustomer?.id ?: ""
             val amountStr = binding.etAmount.text?.toString() ?: ""
             val notes = binding.etNotes.text?.toString()
 
-            viewModel.savePayment(
+            afterDraftSaved { viewModel.savePayment(
                 customerId = customerId,
                 workEntryId = selectedWorkEntry?.id,
                 amountStr = amountStr,
                 paymentDate = selectedPaymentDate,
                 paymentMethod = selectedPaymentMethod,
                 notes = notes
-            ) {}
+            ) {} }
         }
     }
 
@@ -153,14 +159,22 @@ class RecordPaymentFragment : Fragment() {
                 launch {
                     viewModel.saveCompleted.collect { completed ->
                         if (completed) {
-                            Toast.makeText(requireContext(), R.string.saved_on_phone, Toast.LENGTH_SHORT).show()
-                            (activity as? Navigator)?.navigateBack()
+                            finishSavedDraft()
                         }
                     }
                 }
 
                 launch {
                     viewModel.customers.collect { customerList ->
+                        val wanted = selectedCustomer?.id ?: preselectedCustomerId
+                        if (wanted != null && !viewModel.referencesLoading.value) {
+                            selectedCustomer = customerList.find { it.id == wanted }
+                            preselectedCustomerId = wanted
+                            if (selectedCustomer == null) {
+                                binding.actvCustomer.setText("", false)
+                                binding.tilCustomer.error = getString(R.string.reference_changed)
+                            } else binding.actvCustomer.setText(selectedCustomer?.getDisplayName(), false)
+                        }
                         val adapter = com.farmeraccounts.presentation.customers.CustomerSearchAdapter(requireContext(), customerList)
                         binding.actvCustomer.setAdapter(adapter)
 
@@ -176,6 +190,8 @@ class RecordPaymentFragment : Fragment() {
                         binding.actvCustomer.setOnItemClickListener { _, _, position, _ ->
                             val c = adapter.getItem(position) ?: return@setOnItemClickListener
                             selectedCustomer = c
+                            preselectedCustomerId = c.id
+                            invalidWorkSelection = false
                             binding.tilCustomer.error = null
                             selectedWorkEntry = null
                             preselectedWorkEntryId = null
@@ -197,17 +213,27 @@ class RecordPaymentFragment : Fragment() {
 
                         val adapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, options)
                         binding.actvWorkEntry.setAdapter(adapter)
-                        selectedWorkEntry = entries.find { it.id == (selectedWorkEntry?.id ?: preselectedWorkEntryId) }
+                        val wantedWork = selectedWorkEntry?.id ?: preselectedWorkEntryId
+                        selectedWorkEntry = entries.find { it.id == wantedWork }
+                        invalidWorkSelection = wantedWork != null && selectedWorkEntry == null
+                        if (invalidWorkSelection) preselectedWorkEntryId = wantedWork
                         val selectedIndex = entries.indexOfFirst { it.id == selectedWorkEntry?.id } + 1
-                        binding.actvWorkEntry.setText(options[selectedIndex], false)
+                        binding.actvWorkEntry.setText(if (invalidWorkSelection) "" else options[selectedIndex], false)
+                        binding.tilWorkEntry.error = if (invalidWorkSelection) getString(R.string.reference_changed) else null
 
                         binding.actvWorkEntry.setOnItemClickListener { _, _, position, _ ->
                             preselectedWorkEntryId = null
+                            invalidWorkSelection = false
+                            binding.tilWorkEntry.error = null
                             selectedWorkEntry = if (position > 0) entries[position - 1] else null
                         }
                     }
                 }
 
+                launch {
+                    kotlinx.coroutines.flow.combine(viewModel.referencesLoading, viewModel.referenceError) { loading, failed -> loading to failed }
+                        .collect { (loading, failed) -> showReferenceStatus(loading, failed, viewModel::retryReferences) }
+                }
                 launch {
                     viewModel.saveError.collect { error ->
                         error?.let {
@@ -222,6 +248,10 @@ class RecordPaymentFragment : Fragment() {
 
     private fun validateForm(): Boolean {
         var firstInvalid: View? = null
+        if (invalidWorkSelection) {
+            binding.tilWorkEntry.error = getString(R.string.reference_changed)
+            firstInvalid = binding.actvWorkEntry
+        }
         binding.tilCustomer.error = if (selectedCustomer == null) {
             if (firstInvalid == null) firstInvalid = binding.actvCustomer
             getString(R.string.error_choose_customer)
@@ -232,6 +262,21 @@ class RecordPaymentFragment : Fragment() {
         } else null
         firstInvalid?.requestFocus()
         return firstInvalid == null
+    }
+
+    override fun draftExtras() = buildJsonObject {
+        put("customer", selectedCustomer?.id ?: preselectedCustomerId); put("work", selectedWorkEntry?.id ?: preselectedWorkEntryId)
+        put("method", selectedPaymentMethod.name); put("date", selectedPaymentDate)
+    }
+    override fun restoreDraftExtras(extras: JsonObject) {
+        preselectedCustomerId = extras["customer"]?.jsonPrimitive?.contentOrNull ?: preselectedCustomerId
+        preselectedWorkEntryId = extras["work"]?.jsonPrimitive?.contentOrNull ?: preselectedWorkEntryId
+        extras["method"]?.jsonPrimitive?.contentOrNull?.let { selectedPaymentMethod = PaymentMethod.valueOf(it) }
+        selectedPaymentDate = extras["date"]?.jsonPrimitive?.longOrNull ?: selectedPaymentDate
+        selectedCustomer = viewModel.customers.value.find { it.id == preselectedCustomerId }
+        binding.actvCustomer.setText(selectedCustomer?.getDisplayName().orEmpty(), false)
+        selectedCustomer?.id?.let { viewModel.loadWorkForCustomer(it) }
+        setupPaymentMethods(); setupDatePicker()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

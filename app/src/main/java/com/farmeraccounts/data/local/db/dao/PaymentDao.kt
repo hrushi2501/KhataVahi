@@ -21,7 +21,7 @@ interface PaymentDao {
     @Upsert
     suspend fun upsert(payment: PaymentEntity)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertAll(payments: List<PaymentEntity>)
 
     @Update

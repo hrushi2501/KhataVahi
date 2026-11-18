@@ -1,0 +1,42 @@
+# PostgreSQL backend logic audit
+
+Static audit on 16 November 2026. No SQL was executed, no backend credentials used, and no implementation changed. References below describe the checked-in migration chain, not a verified deployment.
+
+## Extent implemented
+
+| Area | Status | Evidence |
+| --- | --- | --- |
+| Conditional server writes | Implemented | `supabase/migrations/20261111000005_confirmed_mutations.sql:75-108`: missing record/base-version rejection, version increase, tombstone protection. |
+| Durable idempotency receipts | Implemented | Same migration `:47-55,123-125`: request envelope is recorded in the same SQL transaction; identical replay returns prior version; changed identity/envelope is rejected. |
+| Owner isolation and SQL injection boundaries | Implemented in source | Same migration `:37-44,57-60,127-131`: authenticated subject, fixed entity allowlist, bound SQL values, owner override, RPC-only business writes. Privileged dynamic table identifiers are selected by the allowlist. |
+| Relationship and arithmetic constraints | Partial | Hardening migration `:13-32,71-80` has same-owner composite foreign keys and deterministic numeric work arithmetic; active-parent state, text/enum domains and correction audit completeness remain gaps. |
+| Change-feed commit ordering | Implemented in source | Incremental migration `:45-56`: shared transaction advisory lock precedes sequence assignment. Mutation RPC acquires that same lock before row locking (`confirmed_mutations.sql:45-46,57-58`). This is a deliberate correctness control, not an absent queue or Redis requirement. |
+| Soft deletion and pre-delete history | Implemented | Tombstone migration `:67-98,114-124,145-163`: immutable tombstones, active customer/tractor child checks, canonical OLD snapshot and append-only deletion logs. |
+| General correction history | Partial / launch gap | RPC `:83-107` updates business rows independently from audit submission (`:66-74`). Higher version does not prove a reason or before/after audit event was recorded. |
+| Concurrency and production qualification | Unverified | `supabase/tests/authority.sql:9-35` checks sequential replay, stale write, deletion and direct-write denial. It is not a simultaneous-client or deployed-schema test. |
+
+## Remaining development tasks
+
+### P0 — backend integrity before release
+
+- [ ] **Enforce active-parent references at the server boundary.** Same-owner FKs prove existence, not `is_deleted=false`. A direct allowed RPC can insert new active work/payment/expense against an already tombstoned customer/tractor/work parent; no child-side live-parent checks exist in the checked-in RPC or migrations. Add reviewed validation for inserts/relationship changes, preserving historical links for existing records. Serialize checks consistently with deletion so concurrent delete/new-child cannot create an active orphan. Acceptance: direct authenticated RPCs against tombstoned parents fail atomically; a simultaneous delete/create has a documented serial outcome; unchanged historical links remain valid.
+- [ ] **Make a correction one server transaction.** Require correction reason and canonical prior/new snapshots for changed financial rows, generated or validated by the server, with immutable mutation identity. A separate later audit upload cannot provide atomic history. Acceptance: edit, reason, before/after record and receipt either all commit or all roll back; bypass attempts through direct RPC cannot omit history. Coordinate this with the security/validation lanes rather than creating duplicate audit protocols.
+- [ ] **Freeze and enforce the full input contract.** Current tables require non-null fields and positive monetary values, but customer `name` permits empty/whitespace (`initial_schema.sql:13-24`), and tractor type/work type/payment method/expense category are unrestricted text (`:35-44,54-72,84-98,109-122`). Enforce approved text lengths, enum codes, date range and meaningful names server-side as well as locally. Include the ACRE unit mismatch tracked in the consistency lane. Acceptance: a shared valid/invalid fixture matrix produces the same result in Kotlin, Room and RPC.
+
+### P1 — concurrency, authority and recovery qualification
+
+- [ ] **Treat audit RPC input as an untrusted claim.** Audit insertion currently accepts owner-bound client fields and free-text details (`confirmed_mutations.sql:66-74`; `initial_schema.sql:132-140`); there is no foreign key to a business mutation or server-generated audit timestamp. Distinguish canonical server events from user notes, validate entity/action codes, and prevent fabricated canonical correction events. Acceptance: canonical history always traces to its committed mutation, including retry/replay.
+- [ ] **Freeze immutable creation metadata.** RPC updates every column except `id` and `owner_id` (`confirmed_mutations.sql:103-107`), including client-supplied `created_at`; normal update timestamps are server-set by the tombstone trigger (`remote_deletion_tombstones.sql:88-93`). Decide date semantics explicitly and preserve original creation time. Acceptance: ordinary edits cannot rewrite creation metadata; business dates remain intentionally editable with audit.
+- [ ] **Test actual simultaneous writers.** Two clients submitting the same expected version should yield one changed state, one conflict, no missing feed/receipt/audit, and safe recovery after lost response. Test identical request replay with concurrent callers, conflicting request identity, auth expiry and transactional rollback. The current SQL authority test is sequential, not proof of these paths.
+- [ ] **Qualify hydration consistency boundaries.** Current feed rows contain identifiers/operations, not row snapshots (`incremental_sync_changes.sql:8-17`); Android fetches feed then each table in separate requests (`CloudHydrationManager.kt:65-89`). This supports catch-up, but does not establish a single point-in-time ledger snapshot. Either implement a bounded server pull/snapshot protocol where necessary, or explicitly stage hydration and mark totals incomplete until dependencies and catch-up finish. Acceptance: concurrent updates/deletions during multi-page restore converge without missing records, broken FK projections or prematurely complete totals.
+- [ ] **Specify retention and reset recovery before cleanup.** Neither receipt nor feed migration defines pruning/snapshot/cursor-expiry behavior. Do not delete feed or receipt rows to save space without a recovery protocol: old devices/new installs rely on the feed and interrupted attempts rely on receipts. Acceptance: replay remains idempotent for the supported retry horizon, expired cursors force a safe full restore, and history remains auditable.
+
+### P2 — operations and predictable failure handling
+
+- [ ] **Keep the global transaction lock until a proven replacement exists.** It serializes all users/tables and is acceptable for this single owner. Measure request/lock latency with representative ledger history before attempting per-owner sequencing; removing it casually can break commit-order cursor guarantees.
+- [ ] **Define privileged writer rules.** Admin direct DML can lock a row before its AFTER feed trigger acquires the advisory lock, while the mobile RPC takes advisory lock before row lock. This creates a possible lock-order deadlock under overlapping privileged and mobile writes; PostgreSQL will abort a participant rather than silently corrupt data. Route operational writes through the same lock order or document bounded retry and maintenance procedure. Acceptance: controlled concurrent admin/mobile edit either succeeds or yields an actionable retry without data/history loss.
+- [ ] **Record deployed contract checks.** Expand schema inspection to cover all tables/functions/policies/grants, exact migration versions, trigger installation and production owner provisioning. Source SQL and an old passing test are not evidence that the hosted project matches.
+
+## Architecture decision
+
+Keep server integrity in reviewed PostgreSQL constraints, triggers and small RPC functions. Room is the local ORM; Supabase Kotlin maps network DTOs to PostgreSQL through its API. A second backend ORM or Redis would not close the identified invariant gaps and would create more state to reconcile. PostgreSQL transactions plus durable Room outbox/receipts are the relevant consistency mechanisms for this single-owner app.

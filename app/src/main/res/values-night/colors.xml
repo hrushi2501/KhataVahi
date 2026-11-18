@@ -23,13 +23,15 @@
 
     <!-- Text & Borders -->
     <color name="text_primary">#E1E3DF</color>
-    <color name="text_secondary">#9DA29B</color>
+    <color name="text_secondary">#C4C7BF</color>
     <color name="divider">#30352E</color>
-    <color name="card_stroke">#3E443C</color>
+    <color name="card_stroke">#899383</color>
 
     <!-- Semantic Colors -->
     <color name="income_green">#81C784</color>
     <color name="expense_red">#EF9A9A</color>
     <color name="status_chip_bg">#1B3821</color>
+    <color name="glass_tint">#242F23</color>
+    <color name="glass_edge">#667A61</color>
 </resources>
 

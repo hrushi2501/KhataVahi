@@ -82,7 +82,7 @@ class OutboxSyncProcessorTest {
     }
 
     @Test
-    fun `rejected foreign key request retries behind its queued parent`() = runBlocking {
+    fun `failed frozen request remains protected while an independent parent uploads`() = runBlocking {
         db.customerDao().insert(com.farmeraccounts.data.local.db.entity.CustomerEntity("c", "Test"))
         db.tractorDao().insert(com.farmeraccounts.data.local.db.entity.TractorEntity(
             id = "t", displayName = "Test", type = "BIG"))
@@ -97,10 +97,10 @@ class OutboxSyncProcessorTest {
         enqueue("c")
         val uploaded = mutableListOf<String>()
         val result = OutboxSyncProcessor(db) { item, _ -> uploaded += item.entityId }.processPending("owner")
-        assertEquals(listOf("c", "w"), uploaded)
-        assertEquals(0, result.failedCount)
-        assertTrue(db.uploadAttemptDao().getAll().isEmpty())
-        assertEquals(0, db.outboxDao().getUnconfirmedCount())
+        assertEquals(listOf("c"), uploaded)
+        assertTrue(result.failedCount > 0)
+        assertEquals(listOf("rejected"), db.uploadAttemptDao().getAll().map { it.requestId })
+        assertEquals(listOf(child), db.outboxDao().getUnconfirmed().map { it.sequenceId })
     }
 
     @Test

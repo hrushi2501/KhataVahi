@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="@dimen/spacing_large">
+        android:padding="@dimen/screen_gutter">
 
         <!-- Screen Header -->
         <TextView
@@ -38,7 +38,8 @@
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etName"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/min_touch_target"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/min_touch_target"
                 android:inputType="textPersonName"
                 android:textColor="@color/text_primary"
                 android:textSize="@dimen/text_size_body" />
@@ -61,7 +62,8 @@
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etNickname"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/min_touch_target"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/min_touch_target"
                 android:inputType="textPersonName"
                 android:textColor="@color/text_primary"
                 android:textSize="@dimen/text_size_body" />
@@ -84,7 +86,8 @@
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etFatherName"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/min_touch_target"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/min_touch_target"
                 android:inputType="textPersonName"
                 android:textColor="@color/text_primary"
                 android:textSize="@dimen/text_size_body" />
@@ -107,7 +110,8 @@
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etVillage"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/min_touch_target"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/min_touch_target"
                 android:inputType="textPostalAddress"
                 android:textColor="@color/text_primary"
                 android:textSize="@dimen/text_size_body" />
@@ -130,7 +134,8 @@
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etPhone"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/min_touch_target"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/min_touch_target"
                 android:inputType="phone"
                 android:textColor="@color/text_primary"
                 android:textSize="@dimen/text_size_body" />
@@ -164,6 +169,19 @@
             android:text="@string/btn_retry"
             android:textSize="@dimen/text_size_body"
             android:visibility="gone" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilCorrectionReason"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:hint="@string/correction_reason"
+            android:visibility="gone">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etCorrectionReason" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:minHeight="56dp"
+                android:inputType="textCapSentences|textMultiLine" android:maxLength="500"
+                android:textSize="18sp" />
+        </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSaveCustomer"

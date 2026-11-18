@@ -1,6 +1,9 @@
 package com.farmeraccounts.presentation.settings
 
 import android.os.Bundle
+import android.net.Uri
+import androidx.activity.result.contract.ActivityResultContracts
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -35,6 +38,14 @@ class SettingsFragment : Fragment() {
         ViewModelFactory(app.container)
     }
 
+    private var backupBusy = false
+    private val createBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) showBackupPassword(uri, restore = false)
+    }
+    private val openBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) showBackupPassword(uri, restore = true)
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -50,12 +61,10 @@ class SettingsFragment : Fragment() {
 
         binding.tvSyncStatus.setOnClickListener {
             val status = viewModel.syncStatus.value
-            if (status is SyncStatus.Error && status.requiresAttention) {
-                com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-                    .setTitle(R.string.backup_attention)
-                    .setMessage(R.string.backup_attention_details)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show()
+            if (status is SyncStatus.Error && status.message == com.farmeraccounts.data.sync.SyncManager.ADOPTION_REVIEW_REQUIRED) {
+                showAdoptionPreview()
+            } else if (status is SyncStatus.Error && status.requiresAttention) {
+                ConflictReviewDialog.show(this)
             }
         }
         setupListeners()
@@ -63,7 +72,46 @@ class SettingsFragment : Fragment() {
         observeUiState()
     }
 
+    private fun showAdoptionPreview() {
+        val app = requireActivity().application as FarmerAccountsApp
+        val sync = app.container.syncManager
+        Toast.makeText(requireContext(), R.string.adoption_loading, Toast.LENGTH_SHORT).show()
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val preview = sync.adoptionPreview()
+                if (!isAdded) return@launch
+                val account = when (val state = viewModel.authState.value) {
+                    is AuthState.Authenticated -> state.email
+                    is AuthState.Offline -> state.email
+                    else -> preview.ownerId
+                }
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.adoption_title)
+                    .setMessage(getString(R.string.adoption_preview,account,preview.localRecords,
+                        getString(if (preview.cloudHasRecords) R.string.adoption_yes else R.string.adoption_no),preview.collisionCount))
+                    .setPositiveButton(R.string.adoption_approve) { _, _ ->
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            try { sync.approveAdoption(preview) }
+                            catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+                            catch (_: Exception) { if (isAdded) Toast.makeText(requireContext(),R.string.adoption_error,Toast.LENGTH_LONG).show() }
+                        }
+                    }
+                    .setNegativeButton(R.string.btn_cancel,null).show()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+            catch (_: Exception) { if (isAdded) Toast.makeText(requireContext(),R.string.adoption_error,Toast.LENGTH_LONG).show() }
+        }
+    }
+
     private fun setupListeners() {
+        binding.btnExportBackup.setOnClickListener {
+            if (!backupBusy) createBackup.launch("KhataVahi-${java.time.LocalDate.now()}.kvbackup")
+        }
+        binding.btnRestoreBackup.setOnClickListener {
+            if (!backupBusy) MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.restore_backup).setMessage(R.string.restore_empty_warning)
+                .setPositiveButton(R.string.restore_backup) { _, _ -> openBackup.launch(arrayOf("application/octet-stream", "application/zip")) }
+                .setNegativeButton(R.string.btn_cancel, null).show()
+        }
         binding.btnExpenseHistory.setOnClickListener { (activity as? Navigator)?.navigateToHistory(false) }
         binding.btnDeletedHistory.setOnClickListener { (activity as? Navigator)?.navigateToHistory(true) }
         // Toggle switch directly
@@ -101,6 +149,51 @@ class SettingsFragment : Fragment() {
         }
     }
 
+    private fun showBackupPassword(uri: Uri, restore: Boolean) {
+        if (!isAdded || backupBusy) return
+        val form = com.farmeraccounts.databinding.DialogBackupPasswordBinding.inflate(layoutInflater)
+        form.tilPasswordConfirm.visibility = if (restore) View.GONE else View.VISIBLE
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(if (restore) R.string.restore_backup else R.string.export_backup)
+            .setMessage(R.string.backup_password_help).setView(form.root)
+            .setPositiveButton(if (restore) R.string.restore_backup else R.string.export_backup, null)
+            .setNegativeButton(R.string.btn_cancel, null).create()
+        dialog.setOnDismissListener { form.etBackupPassword.text?.clear(); form.etPasswordConfirm.text?.clear() }
+        dialog.setOnShowListener {
+            dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val password = form.etBackupPassword.text?.toString().orEmpty()
+                val count = password.codePointCount(0, password.length)
+                if (count !in 12..128 || (!restore && password != form.etPasswordConfirm.text?.toString())) {
+                    form.tilBackupPassword.error = getString(R.string.backup_password_invalid)
+                    return@setOnClickListener
+                }
+                val chars = password.toCharArray()
+                dialog.dismiss()
+                backupBusy = true
+                binding.btnExportBackup.isEnabled = false; binding.btnRestoreBackup.isEnabled = false
+                binding.tvBackupResult.visibility = View.VISIBLE
+                binding.tvBackupResult.setText(R.string.backup_working)
+                val appContext = requireContext().applicationContext
+                val db = (requireActivity().application as FarmerAccountsApp).container.database
+                viewLifecycleOwner.lifecycleScope.launch {
+                    try {
+                        val service = com.farmeraccounts.data.backup.LedgerBackupRepository(appContext, db)
+                        val result = if (restore) service.restore(uri, chars) else service.export(uri, chars)
+                        binding.tvBackupResult.text = getString(if (restore) R.string.backup_restore_success else R.string.backup_export_success) +
+                            if (!restore && result.hasUnsavedDrafts) "\n" + getString(R.string.backup_drafts_excluded) else ""
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+                    catch (_: Exception) { _binding?.tvBackupResult?.setText(R.string.backup_operation_failed) }
+                    finally {
+                        chars.fill('\u0000'); backupBusy = false
+                        _binding?.btnExportBackup?.isEnabled = true; _binding?.btnRestoreBackup?.isEnabled = true
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
     private fun setupLanguageSelector() {
         val language = AppCompatDelegate.getApplicationLocales().get(0)?.language ?: resources.configuration.locales[0].language
         binding.languageOptions.check(
@@ -127,9 +220,9 @@ class SettingsFragment : Fragment() {
 
         dialogBinding.btnSubmitAuth.setOnClickListener {
             val email = dialogBinding.etEmail.text?.toString()?.trim().orEmpty()
-            val password = dialogBinding.etPassword.text?.toString()?.trim().orEmpty()
+            val password = dialogBinding.etPassword.text?.toString().orEmpty()
 
-            if (email.isBlank() || password.isBlank()) {
+            if (email.isBlank() || password.isEmpty()) {
                 dialogBinding.tvAuthError.visibility = View.VISIBLE
                 dialogBinding.tvAuthError.text = getString(R.string.auth_fields_required)
                 return@setOnClickListener

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+ android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" app:cardCornerRadius="12dp" app:cardElevation="0dp" app:strokeColor="@color/card_stroke" app:strokeWidth="1dp" app:cardBackgroundColor="@color/surface">
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+ <TextView android:id="@+id/tvBillLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="20sp" android:textColor="@color/text_primary" />
+ <TextView android:id="@+id/tvBillAmounts" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="18sp" android:textColor="@color/text_primary" />
+ <TextView android:id="@+id/tvBillReview" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/farm_review_legacy" android:textSize="18sp" android:textColor="@color/text_secondary" android:visibility="gone" />
+ <com.google.android.material.button.MaterialButton android:id="@+id/btnBillPayment" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:text="@string/farm_record_payment" android:textSize="18sp" />
+ <com.google.android.material.button.MaterialButton android:id="@+id/btnAdjustBill" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:text="@string/farm_adjust_bill" android:textSize="18sp" />
+ </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

@@ -21,7 +21,7 @@ interface TractorDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(tractors: List<TractorEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertAll(tractors: List<TractorEntity>)
 
     @Update

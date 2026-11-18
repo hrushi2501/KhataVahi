@@ -18,7 +18,7 @@ interface ExpenseDao {
     @Upsert
     suspend fun upsert(expense: ExpenseEntity)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertAll(expenses: List<ExpenseEntity>)
 
     @Update

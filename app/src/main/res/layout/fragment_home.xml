@@ -29,9 +29,33 @@
             android:textSize="18sp"
             android:visibility="gone" />
 
+        <TextView android:id="@+id/tvHomeModeLabel" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textSize="18sp" android:textColor="@color/text_primary" android:labelFor="@id/spHomeMode" />
+        <Spinner android:id="@+id/spHomeMode" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="56dp" />
+        <TextView android:id="@+id/tvFarmModeSummary" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:padding="16dp" android:textSize="18sp" android:textColor="@color/text_primary" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMyFarm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
+            android:textSize="18sp"
+            android:text="@string/farm_title" />
+
         <include android:id="@+id/skeletonLoading" layout="@layout/layout_loading_skeleton"
             android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" />
 
+        <TextView android:id="@+id/tvHistoryIncomplete"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:padding="16dp" android:text="@string/history_incomplete"
+            android:textSize="18sp" android:textColor="@color/text_primary"
+            android:accessibilityLiveRegion="polite" android:visibility="gone" />
+
+        <!-- One quiet glass-like header. Financial cards remain opaque. -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:padding="16dp"
+            android:background="@drawable/bg_glass_header" android:elevation="1dp">
         <!-- Farmer Greeting Header -->
         <TextView
             android:id="@+id/tvGreeting"
@@ -50,6 +74,8 @@
             android:text="@string/dashboard_subtitle"
             android:textColor="@color/text_secondary"
             android:textSize="@dimen/text_size_secondary" />
+
+        </LinearLayout>
 
         <!-- Outstanding Due Highlight Card -->
         <com.google.android.material.card.MaterialCardView
@@ -93,7 +119,7 @@
                     android:layout_marginTop="2dp"
                     android:text="@string/card_balance_note"
                     android:textColor="@color/text_secondary"
-                    android:textSize="@dimen/text_size_caption" />
+                    android:textSize="@dimen/text_size_body" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -103,14 +129,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_small"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
             <!-- Work Revenue -->
             <com.google.android.material.card.MaterialCardView
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_micro"
-                android:layout_weight="1"
+                android:layout_marginBottom="@dimen/spacing_micro"
+
                 app:cardBackgroundColor="@color/surface"
                 app:cardCornerRadius="@dimen/card_corner_radius"
                 app:cardElevation="0dp"
@@ -121,14 +147,14 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="@dimen/spacing_small">
+                    android:padding="@dimen/spacing_medium">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/metric_work_revenue"
                         android:textColor="@color/text_secondary"
-                        android:textSize="@dimen/text_size_caption"
+                        android:textSize="@dimen/text_size_body"
                         android:textStyle="bold" />
 
                     <TextView
@@ -146,10 +172,10 @@
 
             <!-- Payments Received -->
             <com.google.android.material.card.MaterialCardView
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/spacing_micro"
-                android:layout_weight="1"
+                android:layout_marginTop="@dimen/spacing_small"
+
                 app:cardBackgroundColor="@color/surface"
                 app:cardCornerRadius="@dimen/card_corner_radius"
                 app:cardElevation="0dp"
@@ -160,14 +186,14 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="@dimen/spacing_small">
+                    android:padding="@dimen/spacing_medium">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/metric_payments_received"
                         android:textColor="@color/text_secondary"
-                        android:textSize="@dimen/text_size_caption"
+                        android:textSize="@dimen/text_size_body"
                         android:textStyle="bold" />
 
                     <TextView
@@ -190,14 +216,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_small"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
             <!-- Customer Advances -->
             <com.google.android.material.card.MaterialCardView
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_micro"
-                android:layout_weight="1"
+                android:layout_marginBottom="@dimen/spacing_micro"
+
                 app:cardBackgroundColor="@color/surface"
                 app:cardCornerRadius="@dimen/card_corner_radius"
                 app:cardElevation="0dp"
@@ -208,14 +234,14 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="@dimen/spacing_small">
+                    android:padding="@dimen/spacing_medium">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/metric_advances"
                         android:textColor="@color/text_secondary"
-                        android:textSize="@dimen/text_size_caption"
+                        android:textSize="@dimen/text_size_body"
                         android:textStyle="bold" />
 
                     <TextView
@@ -233,10 +259,10 @@
 
             <!-- Total Expenses -->
             <com.google.android.material.card.MaterialCardView
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/spacing_micro"
-                android:layout_weight="1"
+                android:layout_marginTop="@dimen/spacing_small"
+
                 app:cardBackgroundColor="@color/surface"
                 app:cardCornerRadius="@dimen/card_corner_radius"
                 app:cardElevation="0dp"
@@ -247,14 +273,14 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="@dimen/spacing_small">
+                    android:padding="@dimen/spacing_medium">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/metric_expenses"
                         android:textColor="@color/text_secondary"
-                        android:textSize="@dimen/text_size_caption"
+                        android:textSize="@dimen/text_size_body"
                         android:textStyle="bold" />
 
                     <TextView
@@ -302,15 +328,15 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_small"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAddPayment"
                 style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_micro"
-                android:layout_weight="1"
+                android:layout_marginBottom="@dimen/spacing_micro"
+
                 android:minHeight="@dimen/button_height"
                 android:text="@string/action_add_payment"
                 android:textColor="@color/primary"
@@ -326,10 +352,10 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAddExpense"
                 style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/spacing_micro"
-                android:layout_weight="1"
+                android:layout_marginTop="@dimen/spacing_small"
+
                 android:minHeight="@dimen/button_height"
                 android:text="@string/action_add_expense"
                 android:textColor="@color/expense_red"
@@ -360,7 +386,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_medium"
             android:gravity="center"
-            android:padding="@dimen/spacing_large"
+            android:padding="@dimen/screen_gutter"
             android:text="@string/no_recent_activity"
             android:textColor="@color/text_secondary"
             android:textSize="@dimen/text_size_body"

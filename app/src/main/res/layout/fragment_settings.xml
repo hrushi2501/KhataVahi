@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="@dimen/spacing_large">
+        android:padding="@dimen/screen_gutter">
 
         <!-- Header -->
         <TextView
@@ -39,7 +39,8 @@
             <RadioButton
                 android:id="@+id/languageGujarati"
                 android:layout_width="0dp"
-                android:layout_height="@dimen/min_touch_target"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/min_touch_target"
                 android:layout_weight="1"
                 android:text="@string/language_gujarati"
                 android:textSize="@dimen/text_size_body" />
@@ -47,7 +48,8 @@
             <RadioButton
                 android:id="@+id/languageEnglish"
                 android:layout_width="0dp"
-                android:layout_height="@dimen/min_touch_target"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/min_touch_target"
                 android:layout_weight="1"
                 android:text="@string/language_english"
                 android:textSize="@dimen/text_size_body" />
@@ -208,6 +210,20 @@
             android:id="@+id/btnDeletedHistory" style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
             android:minHeight="56dp" android:text="@string/deleted_history" android:textSize="18sp" />
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" android:text="@string/independent_backup"
+            android:textColor="@color/text_primary" android:textSize="22sp" android:textStyle="bold" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnExportBackup"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="56dp" android:textSize="18sp" android:text="@string/export_backup" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnRestoreBackup"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="56dp" android:textSize="18sp" android:text="@string/restore_backup" />
+        <TextView android:id="@+id/tvBackupResult" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:textSize="18sp" android:visibility="gone"
+            android:textColor="@color/text_primary" android:accessibilityLiveRegion="polite" />
 
         <!-- About Section Header -->
         <TextView

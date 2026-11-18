@@ -18,7 +18,7 @@ interface CustomerDao {
     @Upsert
     suspend fun upsert(customer: CustomerEntity)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertAll(customers: List<CustomerEntity>)
 
     @Update

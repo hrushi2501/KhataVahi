@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="@dimen/spacing_large">
+        android:padding="@dimen/screen_gutter">
 
         <!-- Header -->
         <TextView
@@ -37,7 +37,8 @@
             <AutoCompleteTextView
                 android:id="@+id/actvCategory"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/min_touch_target"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/min_touch_target"
                 android:inputType="none"
                 android:textColor="@color/text_primary"
                 android:textSize="@dimen/text_size_body" />
@@ -60,7 +61,8 @@
             <AutoCompleteTextView
                 android:id="@+id/actvTractor"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/min_touch_target"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/min_touch_target"
                 android:inputType="none"
                 android:textColor="@color/text_primary"
                 android:textSize="@dimen/text_size_body" />
@@ -83,7 +85,8 @@
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etAmount"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/min_touch_target"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/min_touch_target"
                 android:inputType="numberDecimal"
                 android:textColor="@color/text_primary"
                 android:textSize="@dimen/text_size_headline"
@@ -109,7 +112,8 @@
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etExpenseDate"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/min_touch_target"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/min_touch_target"
                 android:clickable="true"
                 android:focusable="false"
                 android:textColor="@color/text_primary"

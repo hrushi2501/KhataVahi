@@ -1,6 +1,9 @@
 package com.farmeraccounts.data.local.db
 
 import android.content.Context
+import com.farmeraccounts.data.farm.*
+import com.farmeraccounts.data.local.db.entity.*
+import com.farmeraccounts.data.local.db.dao.*
 import com.farmeraccounts.data.local.db.entity.UploadAttemptEntity
 import com.farmeraccounts.data.local.db.dao.UploadAttemptDao
 import com.farmeraccounts.data.local.db.entity.DeletedLogEntity
@@ -45,9 +48,17 @@ import kotlinx.coroutines.launch
         OutboxEntity::class,
         DeletedLogEntity::class,
         UploadAttemptEntity::class,
-        SyncVersionEntity::class
+        SyncVersionEntity::class,
+        ActionReceiptEntity::class,
+        DraftEntity::class,
+        SyncCheckpointEntity::class,
+        ConflictEntity::class,
+        SyncInboxEntity::class, CanonicalEventEntity::class,
+        FarmFieldEntity::class, CropSeasonEntity::class, ExpenseDetailsEntity::class,
+        ExpenseAllocationEntity::class, ExpenseEventEntity::class, ExpensePaymentAllocationEntity::class,
+        ImmutableOperationEntity::class
     ],
-    version = 4,
+    version = 7,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -62,6 +73,16 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun deletedLogDao(): DeletedLogDao
     abstract fun syncVersionDao(): SyncVersionDao
     abstract fun outboxDao(): OutboxDao
+
+    abstract fun actionReceiptDao(): ActionReceiptDao
+    abstract fun draftDao(): DraftDao
+    abstract fun syncCheckpointDao(): SyncCheckpointDao
+    abstract fun conflictDao(): ConflictDao
+    abstract fun syncInboxDao(): SyncInboxDao
+    abstract fun canonicalEventDao(): CanonicalEventDao
+    abstract fun farmDao(): FarmDao
+    abstract fun ledgerReadDao(): LedgerReadDao
+    abstract fun immutableOperationDao(): ImmutableOperationDao
 
     companion object {
         const val DATABASE_NAME = "farmer_accounts.db"
@@ -263,6 +284,50 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_work_entries_id_customer_id` ON work_entries(id, customer_id)")
+                db.execSQL("""CREATE TABLE payments_v5 (
+                    id TEXT NOT NULL PRIMARY KEY, customer_id TEXT NOT NULL, work_entry_id TEXT,
+                    amount_paise INTEGER NOT NULL, payment_date INTEGER NOT NULL, payment_method TEXT NOT NULL,
+                    notes TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+                    version INTEGER NOT NULL, is_deleted INTEGER NOT NULL,
+                    FOREIGN KEY(customer_id) REFERENCES customers(id) ON DELETE RESTRICT,
+                    FOREIGN KEY(work_entry_id, customer_id) REFERENCES work_entries(id, customer_id) ON DELETE RESTRICT)""")
+                db.execSQL("INSERT INTO payments_v5 SELECT * FROM payments")
+                db.execSQL("DROP TABLE payments")
+                db.execSQL("ALTER TABLE payments_v5 RENAME TO payments")
+                for (column in listOf("customer_id", "work_entry_id", "payment_date", "is_deleted")) {
+                    db.execSQL("CREATE INDEX index_payments_$column ON payments($column)")
+                }
+                db.execSQL("CREATE INDEX index_payments_work_entry_id_customer_id ON payments(work_entry_id, customer_id)")
+                db.query("PRAGMA foreign_key_check").use { check(!it.moveToFirst()) { "Legacy ledger has invalid relationships; migration rolled back" } }
+                db.execSQL("CREATE TABLE IF NOT EXISTS `action_receipts` (`action_id` TEXT NOT NULL, `fingerprint` TEXT NOT NULL, `result_json` TEXT NOT NULL, `created_at` INTEGER NOT NULL, PRIMARY KEY(`action_id`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `drafts` (`id` TEXT NOT NULL, `form_kind` TEXT NOT NULL, `entity_id` TEXT, `payload_json` TEXT NOT NULL, `action_id` TEXT NOT NULL, `updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `sync_checkpoints` (`owner_id` TEXT NOT NULL, `cursor` INTEGER NOT NULL, `state` TEXT NOT NULL, `high_watermark` INTEGER NOT NULL, `completed_at` INTEGER NOT NULL, PRIMARY KEY(`owner_id`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `conflicts` (`id` TEXT NOT NULL, `owner_id` TEXT NOT NULL, `entity_type` TEXT NOT NULL, `entity_id` TEXT NOT NULL, `local_json` TEXT NOT NULL, `remote_json` TEXT NOT NULL, `remote_version` INTEGER NOT NULL, `reason` TEXT NOT NULL, `resolved` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `immutable_operations` (`id` TEXT NOT NULL, `group_id` TEXT NOT NULL, `entity_type` TEXT NOT NULL, `entity_id` TEXT NOT NULL, `operation` TEXT NOT NULL, `payload_json` TEXT NOT NULL, `reason` TEXT, `predecessor_id` TEXT, `created_at` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+                LedgerConstraints.install(db)
+            }
+        }
+
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                FarmMigration.migrate(db)
+                db.execSQL("CREATE TABLE sync_inbox (id TEXT NOT NULL PRIMARY KEY, owner_id TEXT NOT NULL, sequence_id INTEGER NOT NULL, payload_json TEXT NOT NULL, applied INTEGER NOT NULL)")
+                db.execSQL("CREATE INDEX index_sync_inbox_owner_id_sequence_id ON sync_inbox(owner_id, sequence_id)")
+                db.execSQL("CREATE TABLE canonical_events (id TEXT NOT NULL PRIMARY KEY, owner_id TEXT NOT NULL, payload_json TEXT NOT NULL)")
+            }
+        }
+
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Verify before installing constraints. Room rolls this transaction back on failure.
+                LedgerConstraints.preflightWork(db)
+                LedgerConstraints.install(db)
+            }
+        }
+
         @Volatile
         private var instance: AppDatabase? = null
 
@@ -273,10 +338,11 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)
+                            LedgerConstraints.install(db)
                             // Room invokes onCreate inside its creation transaction. Seed parents
                             // and their outbox entries together before any form can use them.
                             for ((id, name, model, type) in listOf(

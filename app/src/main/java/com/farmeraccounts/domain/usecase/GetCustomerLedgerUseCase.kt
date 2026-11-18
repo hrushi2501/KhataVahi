@@ -38,7 +38,7 @@ class GetCustomerLedgerUseCase(
         }
 
         // Sort ascending by transaction date, then by creation timestamp
-        items.sortWith(compareBy({ it.date }, { it.createdAt }))
+        items.sortWith(compareBy({ it.date }, { it.createdAt }, { if (it.work != null) 0 else 1 }, { it.work?.id ?: it.payment!!.id }))
 
         var runningBalance = 0L
         var totalWork = 0L
@@ -48,8 +48,8 @@ class GetCustomerLedgerUseCase(
         for (item in items) {
             if (item.work != null) {
                 val w = item.work
-                totalWork += w.totalPaise
-                runningBalance += w.totalPaise
+                totalWork = Math.addExact(totalWork, w.totalPaise)
+                runningBalance = Math.addExact(runningBalance, w.totalPaise)
                 ledgerEntries.add(
                     LedgerEntry.Work(
                         id = w.id,
@@ -66,8 +66,8 @@ class GetCustomerLedgerUseCase(
                 )
             } else if (item.payment != null) {
                 val p = item.payment
-                totalPaid += p.amountPaise
-                runningBalance -= p.amountPaise
+                totalPaid = Math.addExact(totalPaid, p.amountPaise)
+                runningBalance = Math.subtractExact(runningBalance, p.amountPaise)
                 ledgerEntries.add(
                     LedgerEntry.PaymentReceived(
                         id = p.id,

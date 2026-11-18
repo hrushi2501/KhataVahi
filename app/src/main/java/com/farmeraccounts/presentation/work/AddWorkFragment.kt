@@ -10,6 +10,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Toast
+import com.farmeraccounts.presentation.base.DurableFormFragment
+import kotlinx.serialization.json.*
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -34,7 +36,10 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-class AddWorkFragment : Fragment() {
+class AddWorkFragment : DurableFormFragment() {
+
+    override val draftKind = "WORK"
+    override fun bindDraftAction(actionId: String) = viewModel.bindAction(actionId)
 
     private var _binding: FragmentAddWorkBinding? = null
     private val binding get() = _binding!!
@@ -178,7 +183,7 @@ class AddWorkFragment : Fragment() {
             }
         }
         binding.btnSaveWork.setOnClickListener {
-            if (viewModel.isSaving.value || viewModel.saveCompleted.value) return@setOnClickListener
+            if (!draftReady || viewModel.isSaving.value || viewModel.saveCompleted.value) return@setOnClickListener
             if (!validateForm()) return@setOnClickListener
             binding.tvSaveError.visibility = View.GONE
             val customerId = selectedCustomer?.id ?: ""
@@ -188,7 +193,7 @@ class AddWorkFragment : Fragment() {
             val initialPayStr = binding.etInitialPayment.text?.toString()
             val notes = binding.etNotes.text?.toString()
 
-            viewModel.saveWork(
+            afterDraftSaved { viewModel.saveWork(
                 customerId = customerId,
                 tractorId = tractorId,
                 workType = selectedWorkType.name,
@@ -199,7 +204,7 @@ class AddWorkFragment : Fragment() {
                 initialPaymentStr = initialPayStr,
                 paymentMethod = if (!initialPayStr.isNullOrBlank()) selectedPaymentMethod else null,
                 notes = notes
-            ) {}
+            ) {} }
         }
     }
 
@@ -215,14 +220,32 @@ class AddWorkFragment : Fragment() {
                 launch {
                     viewModel.saveCompleted.collect { completed ->
                         if (completed) {
-                            Toast.makeText(requireContext(), R.string.saved_on_phone, Toast.LENGTH_SHORT).show()
-                            (activity as? Navigator)?.navigateBack()
+                            finishSavedDraft()
                         }
                     }
                 }
 
                 launch {
                     viewModel.formData.collect { data ->
+                        showReferenceStatus(data.isLoading, data.errorMessage != null, viewModel::retryReferences)
+                        val wantedCustomer = selectedCustomer?.id ?: preselectedCustomerId
+                        if (wantedCustomer != null && !data.isLoading) {
+                            selectedCustomer = data.customers.find { it.id == wantedCustomer }
+                            preselectedCustomerId = wantedCustomer
+                            if (selectedCustomer == null) {
+                                binding.actvCustomer.setText("", false)
+                                binding.tilCustomer.error = getString(R.string.reference_changed)
+                            } else binding.actvCustomer.setText(selectedCustomer?.getDisplayName(), false)
+                        }
+                        val wantedTractor = selectedTractor?.id ?: restoredTractorId
+                        if (wantedTractor != null && !data.isLoading) {
+                            selectedTractor = data.tractors.find { it.id == wantedTractor }
+                            restoredTractorId = wantedTractor
+                            if (selectedTractor == null) {
+                                binding.actvTractor.setText("", false)
+                                binding.tilTractor.error = getString(R.string.reference_changed)
+                            } else binding.actvTractor.setText(selectedTractor?.localizedDisplayName(), false)
+                        }
                         // Customers dropdown
                         val customerAdapter = com.farmeraccounts.presentation.customers.CustomerSearchAdapter(requireContext(), data.customers)
                         binding.actvCustomer.setAdapter(customerAdapter)
@@ -238,6 +261,7 @@ class AddWorkFragment : Fragment() {
 
                         binding.actvCustomer.setOnItemClickListener { _, _, position, _ ->
                             selectedCustomer = customerAdapter.getItem(position)
+                            preselectedCustomerId = selectedCustomer?.id
                             binding.tilCustomer.error = null
                         }
 
@@ -246,7 +270,7 @@ class AddWorkFragment : Fragment() {
                         val tractorAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, tractorLabels)
                         binding.actvTractor.setAdapter(tractorAdapter)
 
-                        if (selectedTractor == null && data.tractors.isNotEmpty()) {
+                        if (selectedTractor == null && restoredTractorId == null && data.tractors.isNotEmpty()) {
                             selectedTractor = data.tractors.find { it.id == restoredTractorId }
                                 ?: data.tractors.firstOrNull { it.type == com.farmeraccounts.domain.model.TractorType.BIG }
                                 ?: data.tractors.first()
@@ -255,6 +279,7 @@ class AddWorkFragment : Fragment() {
 
                         binding.actvTractor.setOnItemClickListener { _, _, position, _ ->
                             selectedTractor = data.tractors[position]
+                            restoredTractorId = selectedTractor?.id
                             binding.tilTractor.error = null
                         }
                     }
@@ -302,6 +327,24 @@ class AddWorkFragment : Fragment() {
         }
         firstInvalid?.requestFocus()
         return firstInvalid == null
+    }
+
+    override fun draftExtras() = buildJsonObject {
+        put("customer", selectedCustomer?.id ?: preselectedCustomerId); put("tractor", selectedTractor?.id ?: restoredTractorId)
+        put("type", selectedWorkType.name); put("unit", selectedUnit.name); put("method", selectedPaymentMethod.name); put("date", selectedDateTimestamp)
+    }
+    override fun restoreDraftExtras(extras: JsonObject) {
+        preselectedCustomerId = extras["customer"]?.jsonPrimitive?.contentOrNull ?: preselectedCustomerId
+        restoredTractorId = extras["tractor"]?.jsonPrimitive?.contentOrNull ?: restoredTractorId
+        extras["type"]?.jsonPrimitive?.contentOrNull?.let { selectedWorkType = WorkType.valueOf(it) }
+        extras["unit"]?.jsonPrimitive?.contentOrNull?.let { selectedUnit = QuantityUnit.valueOf(it) }
+        extras["method"]?.jsonPrimitive?.contentOrNull?.let { selectedPaymentMethod = PaymentMethod.valueOf(it) }
+        selectedDateTimestamp = extras["date"]?.jsonPrimitive?.longOrNull ?: selectedDateTimestamp
+        selectedCustomer = viewModel.formData.value.customers.find { it.id == preselectedCustomerId }
+        selectedTractor = viewModel.formData.value.tractors.find { it.id == restoredTractorId }
+        binding.actvCustomer.setText(selectedCustomer?.getDisplayName().orEmpty(), false)
+        binding.actvTractor.setText(selectedTractor?.localizedDisplayName().orEmpty(), false)
+        setupStaticDropdowns(); setupDatePicker()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

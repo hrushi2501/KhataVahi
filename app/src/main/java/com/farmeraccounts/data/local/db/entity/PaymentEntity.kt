@@ -19,14 +19,15 @@ import androidx.room.PrimaryKey
         ),
         ForeignKey(
             entity = WorkEntryEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["work_entry_id"],
-            onDelete = ForeignKey.SET_NULL
+            parentColumns = ["id", "customer_id"],
+            childColumns = ["work_entry_id", "customer_id"],
+            onDelete = ForeignKey.RESTRICT
         )
     ],
     indices = [
         Index(value = ["customer_id"]),
         Index(value = ["work_entry_id"]),
+        Index(value = ["work_entry_id", "customer_id"]),
         Index(value = ["payment_date"]),
         Index(value = ["is_deleted"])
     ]

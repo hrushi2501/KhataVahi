@@ -14,6 +14,10 @@ import com.farmeraccounts.presentation.customers.CustomerDetailFragment
 import com.farmeraccounts.presentation.customers.CustomerListFragment
 import com.farmeraccounts.presentation.expense.RecordExpenseFragment
 import com.farmeraccounts.presentation.home.HomeFragment
+import com.farmeraccounts.presentation.farm.FarmFragment
+import com.farmeraccounts.presentation.farm.FarmBillFragment
+import com.farmeraccounts.presentation.farm.FarmPaymentFragment
+import com.farmeraccounts.presentation.farm.FarmAdjustmentFragment
 import com.farmeraccounts.presentation.history.HistoryFragment
 import com.farmeraccounts.presentation.payment.RecordPaymentFragment
 import com.farmeraccounts.presentation.settings.SettingsFragment
@@ -134,6 +138,19 @@ class MainActivity : AppCompatActivity(), Navigator {
                 }
             }
         })
+    }
+
+    override fun navigateToFarm() {
+        supportFragmentManager.commit { setReorderingAllowed(true); replace(R.id.fragmentContainer, FarmFragment()); addToBackStack("farm") }
+    }
+    override fun navigateToFarmBill() {
+        supportFragmentManager.commit { setReorderingAllowed(true); replace(R.id.fragmentContainer, FarmBillFragment()); addToBackStack("farm_bill") }
+    }
+    override fun navigateToFarmAdjustment(billId: String) {
+        supportFragmentManager.commit { setReorderingAllowed(true); replace(R.id.fragmentContainer, FarmAdjustmentFragment.newInstance(billId)); addToBackStack("farm_adjustment") }
+    }
+    override fun navigateToFarmPayment(billId: String) {
+        supportFragmentManager.commit { setReorderingAllowed(true); replace(R.id.fragmentContainer, FarmPaymentFragment.newInstance(billId)); addToBackStack("farm_payment") }
     }
 
     override fun navigateToHome() {

@@ -5,6 +5,10 @@ package com.farmeraccounts.navigation
  * Keeps navigation lightweight, testable, and decoupled from presentation fragments.
  */
 interface Navigator {
+    fun navigateToFarm()
+    fun navigateToFarmBill()
+    fun navigateToFarmPayment(billId: String)
+    fun navigateToFarmAdjustment(billId: String)
     fun navigateToHome()
     fun navigateToWorkList()
     fun navigateToAddWork(preselectedCustomerId: String? = null)

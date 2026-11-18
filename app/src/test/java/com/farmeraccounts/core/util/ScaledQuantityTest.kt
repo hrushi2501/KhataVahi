@@ -68,5 +68,12 @@ class ScaledQuantityTest {
         )
         assertEquals(500000000000L, total)
     }
+    @Test
+    fun `minimum Long quantity formats and calculates without abs overflow`() {
+        assertEquals("-9223372036854775.808", ScaledQuantity.formatScaled(Long.MIN_VALUE))
+        assertEquals(Long.MIN_VALUE, ScaledQuantity.calculateTotalPaise(Long.MIN_VALUE, 1_000))
+        assertEquals(0L, ScaledQuantity.parseStringToScaled("1.2345"))
+        assertEquals(0L, ScaledQuantity.parseStringToScaled("9223372036854776"))
+    }
 }
 

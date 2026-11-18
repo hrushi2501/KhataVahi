@@ -55,5 +55,9 @@ class FinancialFormattersTest {
         assertEquals(99L, totalPaise)
         assertEquals("₹ 0.99", FinancialFormatters.formatPaiseToRupees(totalPaise))
     }
+    @Test
+    fun `minimum Long paise does not wrap during formatting`() {
+        assertEquals("-₹ 92,23,37,20,36,85,47,758.08", FinancialFormatters.formatPaiseToRupees(Long.MIN_VALUE))
+    }
 }
 

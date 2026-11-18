@@ -21,19 +21,27 @@ internal object SyncPolicy {
 
 internal data class SyncRunState(val attemptedAt: Long, val confirmedAt: Long, val unfinished: Boolean, val conflict: Boolean)
 
-internal class SyncRunPreferences(context: Context) {
+internal class SyncRunPreferences(private val context: Context, private val suppliedDatabase: AppDatabase? = null) {
+    private val database get() = suppliedDatabase ?: AppDatabase.getInstance(context)
     private val store = context.applicationContext.syncScheduleStore
     suspend fun requestRestore(owner: String) {
         store.edit { it[booleanPreferencesKey("unfinished_$owner")] = true }
     }
 
+    suspend fun boundOwner(): String? =
+        database.syncCheckpointDao().get("__ledger_owner__")?.state
+            ?: store.data.first()[androidx.datastore.preferences.core.stringPreferencesKey("ledger_owner")]
+
     suspend fun bindOwner(owner: String): Boolean {
-        val key = androidx.datastore.preferences.core.stringPreferencesKey("ledger_owner")
-        var accepted = false
-        store.edit { preferences ->
-            val bound = preferences[key]
-            if (bound == null || bound == owner) { preferences[key] = owner; accepted = true }
+        val legacy = store.data.first()[androidx.datastore.preferences.core.stringPreferencesKey("ledger_owner")]
+        val accepted = database.withTransaction {
+            val bound = database.syncCheckpointDao().get("__ledger_owner__")?.state ?: legacy
+            if (bound != null && bound != owner) false else {
+                database.syncCheckpointDao().set(com.farmeraccounts.data.local.db.entity.SyncCheckpointEntity("__ledger_owner__",0,owner,0,0))
+                true
+            }
         }
+        if (accepted) store.edit { it[androidx.datastore.preferences.core.stringPreferencesKey("ledger_owner")] = owner }
         return accepted
     }
 

@@ -1,5 +1,8 @@
 package com.farmeraccounts.presentation.work
 
+import com.farmeraccounts.data.repository.LocalActionRunner
+import com.farmeraccounts.presentation.base.FormAction
+import kotlinx.serialization.json.*
 import com.farmeraccounts.core.util.DisplayLanguage
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,22 +21,32 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
 data class AddWorkFormData(
     val customers: List<Customer> = emptyList(),
     val tractors: List<Tractor> = emptyList(),
     val isSaving: Boolean = false,
+    val isLoading: Boolean = false,
     val errorMessage: String? = null
 )
 
 class AddWorkViewModel(
     private val addWorkUseCase: AddWorkUseCase,
     private val customerRepository: CustomerRepository,
-    private val tractorRepository: TractorRepository
+    private val tractorRepository: TractorRepository,
+    actionRunner: LocalActionRunner? = null
 ) : ViewModel() {
+    private val action = FormAction(actionRunner)
+    fun bindAction(actionId: String) = action.bind(actionId)
 
-    val formData: StateFlow<AddWorkFormData> = combine(
+
+    private val referenceRetry = MutableStateFlow(0)
+    fun retryReferences() { referenceRetry.value += 1 }
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val formData: StateFlow<AddWorkFormData> = referenceRetry.flatMapLatest { combine(
         customerRepository.getAllActiveCustomers(),
         tractorRepository.getAllActiveTractors()
     ) { customerList, tractorList ->
@@ -41,10 +54,10 @@ class AddWorkViewModel(
             customers = customerList,
             tractors = tractorList
         )
-    }.stateIn(
+    }.catch { emit(AddWorkFormData(errorMessage = "references_failed")) } }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = AddWorkFormData()
+        initialValue = AddWorkFormData(isLoading = true)
     )
 
     private val _saveState = MutableStateFlow<String?>(null)
@@ -114,7 +127,12 @@ class AddWorkViewModel(
         _isSaving.value = true
         viewModelScope.launch {
             try {
-                addWorkUseCase(
+                action.execute(buildJsonObject {
+                    put("kind", "WORK"); put("customer", customerId); put("tractor", tractorId); put("type", workType)
+                    put("date", date); put("quantity", qtyScaled); put("unit", unit.name); put("rate", ratePaise)
+                    put("paid", initialPaymentPaise); put("method", paymentMethod?.name); put("notes", notes)
+                }) {
+                val saved = addWorkUseCase(
                     customerId = customerId,
                     tractorId = tractorId,
                     workType = workType,
@@ -126,6 +144,8 @@ class AddWorkViewModel(
                     initialPaymentPaise = initialPaymentPaise,
                     initialPaymentMethod = paymentMethod
                 )
+                buildJsonObject { put("id", saved.id) }
+                }
                 _saveCompleted.value = true
                 onSuccess()
             } catch (e: kotlinx.coroutines.CancellationException) {

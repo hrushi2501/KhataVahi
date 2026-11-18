@@ -46,8 +46,8 @@ class SyncManager(
     val syncStatus: StateFlow<SyncStatus> = _syncStatus.asStateFlow()
 
     private var lastSyncTimestamp = 0L
-    private val runPreferences = SyncRunPreferences(context)
-    private val syncMutex = Mutex()
+    private val runPreferences = SyncRunPreferences(context, database)
+    private val syncMutex = com.farmeraccounts.data.local.db.LedgerMaintenance.mutex
     private val syncScope = externalScope ?: CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var debouncedSyncJob: Job? = null
 
@@ -126,6 +126,16 @@ class SyncManager(
                     return@withContext SyncResult(false, true, "Session refresh unavailable")
                 }
             }
+            val firstBinding = runPreferences.boundOwner() == null
+            if (firstBinding) {
+                val adoption = AdoptionRepository(context,database,supabaseClient,authRepository)
+                val preview = adoption.preview(ownerId)
+                if (preview.requiresApproval) {
+                    _syncStatus.value = SyncStatus.Error(ADOPTION_REVIEW_REQUIRED,pendingCount,true)
+                    return@withContext SyncResult(false,false,ADOPTION_REVIEW_REQUIRED)
+                }
+                adoption.bindReviewed(preview)
+            }
             if (!runPreferences.bindOwner(ownerId)) {
                 _syncStatus.value = SyncStatus.Error("Sign in with this ledger's owner",pendingCount,true)
                 return@withContext SyncResult(false,false,"Owner mismatch")
@@ -134,6 +144,39 @@ class SyncManager(
             val savedRun = runPreferences.read(ownerId)
             lastSyncTimestamp = savedRun.confirmedAt
 
+            // Retain a durable first-restore barrier across work continuation, failures and process death.
+            val barrierKey = "__initial_hydration_$ownerId"
+            var barrier = database.syncCheckpointDao().get(barrierKey)
+            val previous = database.syncCheckpointDao().get(ownerId)
+            val generation = database.syncCheckpointDao().get("$ownerId:ledger-v2-20261116")
+            if (barrier == null && (generation == null || previous == null || previous.completedAt == 0L && previous.state != "COMPLETE")) {
+                barrier = com.farmeraccounts.data.local.db.entity.SyncCheckpointEntity(barrierKey,0,"IN_PROGRESS",0,0)
+                database.syncCheckpointDao().set(barrier)
+            }
+            if (barrier != null && barrier.state != "COMPLETE") {
+                // Frozen requests can already have committed. Confirm them before
+                // ingesting their own cloud changes as apparent remote conflicts.
+                _syncStatus.value = SyncStatus.Syncing("upload")
+                val replay = outboxSyncProcessor.replayFrozenOnly(ownerId)
+                if (replay.failedCount > 0) {
+                    val count = database.outboxDao().getUnconfirmedCount()
+                    _syncStatus.value = SyncStatus.Error(replay.errors.firstOrNull() ?: "Previous upload needs review", count, !replay.hasRetryableWork)
+                    return@withContext SyncResult(false,replay.hasRetryableWork,"Previous upload needs confirmation")
+                }
+                _syncStatus.value = SyncStatus.Syncing("download")
+                val initial = cloudHydrationManager.hydrateFromCloud(ownerId)
+                if (initial.hasMore) {
+                    if (initial.skippedConflictCount > 0) _syncStatus.value = SyncStatus.Error("Cloud changes need review",database.outboxDao().getUnconfirmedCount(),true)
+                    return@withContext SyncResult(false,false,"Continue cloud restore",true)
+                }
+                if (initial.skippedConflictCount > 0) {
+                    _syncStatus.value = SyncStatus.Error("Cloud changes need review",database.outboxDao().getUnconfirmedCount(),true)
+                    return@withContext SyncResult(false,false,"Cloud changes need review")
+                }
+                val hydrated = database.syncCheckpointDao().get(ownerId)
+                check(hydrated?.state == "COMPLETE") { "Cloud history is not complete" }
+                database.syncCheckpointDao().set(barrier.copy(state="COMPLETE",completedAt=System.currentTimeMillis()))
+            }
             // Stage 1: Push pending local mutations to cloud
             _syncStatus.value = SyncStatus.Syncing("upload")
             val pushResult = outboxSyncProcessor.processPending(ownerId)
@@ -170,12 +213,13 @@ class SyncManager(
                 val pull = cloudHydrationManager.hydrateFromCloud(ownerId)
                 val conflict = pull.skippedConflictCount > 0
                 runPreferences.recordPull(ownerId, now, pull.hasMore && !conflict, conflict)
+                if (pull.hasMore) {
+                    if (conflict) _syncStatus.value = SyncStatus.Error("Cloud changes need review", database.outboxDao().getUnconfirmedCount(), requiresAttention = true)
+                    return@withContext SyncResult(false, false, "More cloud pages remain",true)
+                }
                 if (conflict) {
                     _syncStatus.value = SyncStatus.Error("Cloud changes need review", database.outboxDao().getUnconfirmedCount(), requiresAttention = true)
                     return@withContext SyncResult(false, false, "Cloud changes need review")
-                }
-                if (pull.hasMore) {
-                    return@withContext SyncResult(false, false, "More cloud pages remain",true)
                 }
                 lastSyncTimestamp = now
             } else if (savedRun.conflict) {
@@ -196,6 +240,36 @@ class SyncManager(
             syncMutex.unlock()
         }
     }
+
+    suspend fun adoptionPreview(): AdoptionRepository.Preview {
+        val owner = requireNotNull(authRepository.getOwnerId()) { "Sign in before reviewing cloud adoption" }
+        return AdoptionRepository(context,database,requireNotNull(supabaseClient),authRepository).preview(owner)
+    }
+
+    suspend fun approveAdoption(preview: AdoptionRepository.Preview) {
+        AdoptionRepository(context,database,requireNotNull(supabaseClient),authRepository).approve(preview)
+        triggerOneTimeSync(refreshCloud = true)
+    }
+
+    /** Queue an owner-reviewed v2 replacement for a definitive legacy protocol rejection. */
+    suspend fun queueReviewedLegacyReplacement(conflictId: String, ownerId: String, reason: String): String =
+        withContext(Dispatchers.IO) {
+            requireNotNull(outboxSyncProcessor) { "Cloud sync is not configured" }
+                .queueReviewedLegacyReplacement(conflictId,ownerId,reason)
+        }
+
+    /** Convert an old expense only after the owner explicitly supplies farm and payment details. */
+    suspend fun queueReviewedLegacyExpense(
+        conflictId: String,
+        ownerId: String,
+        reason: String,
+        decision: com.farmeraccounts.domain.farm.LegacyExpenseDecision
+    ): String = withContext(Dispatchers.IO) {
+        requireNotNull(outboxSyncProcessor) { "Cloud sync is not configured" }
+            .queueReviewedLegacyExpense(conflictId,ownerId,reason,decision)
+    }
+
+    companion object { const val ADOPTION_REVIEW_REQUIRED = "ADOPTION_REVIEW_REQUIRED" }
 
     fun triggerOneTimeSync(refreshCloud: Boolean = false) {
         try {

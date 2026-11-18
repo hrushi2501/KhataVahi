@@ -64,7 +64,7 @@ class TractorRepositoryImpl(
                     )
                 )
 
-                outboxDao.insert(
+                database.enqueueLedgerMutation(
                     OutboxEntity(
                         entityType = "TRACTOR",
                         entityId = entity.id,
@@ -101,7 +101,7 @@ class TractorRepositoryImpl(
                     )
                 )
 
-                outboxDao.insert(
+                database.enqueueLedgerMutation(
                     OutboxEntity(
                         entityType = "TRACTOR",
                         entityId = updatedEntity.id,
@@ -132,7 +132,7 @@ class TractorRepositoryImpl(
 
                 database.recordDeletion("TRACTOR", id, deletionSnapshot(existing), deletionReason, deletedEntity.updatedAt)
 
-                outboxDao.insert(
+                database.enqueueLedgerMutation(
                     OutboxEntity(
                         entityType = "TRACTOR",
                         entityId = id,

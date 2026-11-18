@@ -1,0 +1,9 @@
+<resources>
+    <string name="adoption_title">ક્લાઉડ સાથે જોડતા પહેલાં તપાસો</string>
+    <string name="adoption_preview">આ ખાતું: %1$s\nફોન પર નોંધો: %2$d\nક્લાઉડમાં નોંધો: %3$s\nમળતા ઓળખ નંબર: %4$d\n\nજૂની નોંધો જાળવવામાં આવશે. મળતી નોંધોની સમીક્ષા જરૂરી રહેશે.</string>
+    <string name="adoption_yes">છે</string>
+    <string name="adoption_no">નથી</string>
+    <string name="adoption_approve">તપાસ્યું, ચાલુ રાખો</string>
+    <string name="adoption_error">નોંધો બદલાઈ છે અથવા તપાસ થઈ શકી નથી. ફરી પ્રયત્ન કરો.</string>
+    <string name="adoption_loading">નોંધો તપાસી રહ્યા છીએ…</string>
+</resources>

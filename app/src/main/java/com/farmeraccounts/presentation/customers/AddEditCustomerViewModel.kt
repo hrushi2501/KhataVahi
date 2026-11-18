@@ -1,5 +1,8 @@
 package com.farmeraccounts.presentation.customers
 
+import com.farmeraccounts.data.repository.LocalActionRunner
+import com.farmeraccounts.presentation.base.FormAction
+import kotlinx.serialization.json.*
 import com.farmeraccounts.core.util.DisplayLanguage
 import com.farmeraccounts.core.util.CustomerMatching
 import androidx.lifecycle.ViewModel
@@ -26,8 +29,12 @@ data class AddEditCustomerUiState(
 
 class AddEditCustomerViewModel(
     private val addCustomerUseCase: AddCustomerUseCase,
-    private val customerRepository: CustomerRepository
+    private val customerRepository: CustomerRepository,
+    actionRunner: LocalActionRunner? = null
 ) : ViewModel() {
+    private val action = FormAction(actionRunner)
+    fun bindAction(actionId: String) = action.bind(actionId)
+
 
     private val _uiState = MutableStateFlow(AddEditCustomerUiState())
     val uiState: StateFlow<AddEditCustomerUiState> = _uiState.asStateFlow()
@@ -81,6 +88,7 @@ class AddEditCustomerViewModel(
         village: String?,
         phone: String?,
         confirmDuplicate: Boolean = false,
+        correctionReason: String? = null,
         onSuccess: () -> Unit
     ) {
         if (_uiState.value.isSaving || _uiState.value.isSaved || _uiState.value.isLoading || _uiState.value.loadFailed) return
@@ -106,7 +114,13 @@ class AddEditCustomerViewModel(
                     _uiState.value = _uiState.value.copy(isSaving = false, duplicateCandidates = candidates)
                     return@launch
                 }
-                if (existing != null) {
+                action.execute(buildJsonObject {
+                    put("kind", "CUSTOMER"); put("id", existing?.id); put("name", draft.name)
+                    put("nickname", draft.nickname); put("father", draft.fatherName); put("village", draft.village)
+                    put("phone", draft.phone); put("reason", correctionReason)
+                }) {
+                val savedId = if (existing != null) {
+                    require(!correctionReason.isNullOrBlank()) { "Correction reason is required" }
                     val updated = existing.copy(
                         name = draft.name,
                         nickname = draft.nickname,
@@ -114,7 +128,8 @@ class AddEditCustomerViewModel(
                         village = draft.village,
                         phone = draft.phone
                     )
-                    customerRepository.updateCustomer(updated, "Customer info updated")
+                    customerRepository.updateCustomer(updated, correctionReason)
+                    existing.id
                 } else {
                     addCustomerUseCase(
                         name = draft.name,
@@ -122,7 +137,9 @@ class AddEditCustomerViewModel(
                         fatherName = draft.fatherName,
                         village = draft.village,
                         phone = draft.phone
-                    )
+                    ).id
+                }
+                buildJsonObject { put("id", savedId) }
                 }
                 _uiState.value = _uiState.value.copy(isSaving = false, isSaved = true)
                 onSuccess()

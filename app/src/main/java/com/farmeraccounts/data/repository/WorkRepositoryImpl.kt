@@ -1,6 +1,7 @@
 package com.farmeraccounts.data.repository
 
 import androidx.room.withTransaction
+import com.farmeraccounts.domain.validation.EntryValidation
 import com.farmeraccounts.core.util.ScaledQuantity
 import com.farmeraccounts.data.local.db.AppDatabase
 import com.farmeraccounts.data.local.db.entity.AuditLogEntity
@@ -23,7 +24,6 @@ class WorkRepositoryImpl(
 
     private val workDao = database.workEntryDao()
     private val paymentDao = database.paymentDao()
-    private val auditDao = database.auditLogDao()
     private val outboxDao = database.outboxDao()
 
     override fun getAllActiveWorkEntries(): Flow<List<WorkEntry>> {
@@ -56,7 +56,7 @@ class WorkRepositoryImpl(
                 )
                 workDao.insert(entity)
 
-                auditDao.insert(
+                database.recordAudit(
                     AuditLogEntity(
                         id = UUID.randomUUID().toString(),
                         entityType = "WORK_ENTRY",
@@ -67,7 +67,7 @@ class WorkRepositoryImpl(
                     )
                 )
 
-                outboxDao.insert(
+                database.enqueueLedgerMutation(
                     OutboxEntity(
                         entityType = "WORK_ENTRY",
                         entityId = entity.id,
@@ -83,8 +83,11 @@ class WorkRepositoryImpl(
         withContext(Dispatchers.IO) {
             database.withTransaction {
                 validateWork(workEntry)
+                EntryValidation.notes(initialPayment.notes)
+                EntryValidation.date(initialPayment.paymentDate)
                 require(initialPayment.amountPaise > 0L) { "Payment must be greater than zero" }
                 require(initialPayment.customerId == workEntry.customerId && initialPayment.workEntryId == workEntry.id) { "Payment does not match this work" }
+                val mutationGroup = UUID.randomUUID().toString()
                 val now = System.currentTimeMillis()
 
                 // 1. Insert Work Entry
@@ -108,7 +111,7 @@ class WorkRepositoryImpl(
                 paymentDao.insert(paymentEntity)
 
                 // 3. Insert Audit Records for both
-                auditDao.insert(
+                database.recordAudit(
                     AuditLogEntity(
                         id = UUID.randomUUID().toString(),
                         entityType = "WORK_ENTRY",
@@ -118,7 +121,7 @@ class WorkRepositoryImpl(
                         timestamp = now
                     )
                 )
-                auditDao.insert(
+                database.recordAudit(
                     AuditLogEntity(
                         id = UUID.randomUUID().toString(),
                         entityType = "PAYMENT",
@@ -130,21 +133,21 @@ class WorkRepositoryImpl(
                 )
 
                 // 4. Insert Outbox Records for both
-                outboxDao.insert(
+                database.enqueueLedgerMutation(
                     OutboxEntity(
                         entityType = "WORK_ENTRY",
                         entityId = workEntity.id,
                         operationType = "INSERT",
                         createdAt = now
-                    )
+                    ), groupId = mutationGroup
                 )
-                outboxDao.insert(
+                database.enqueueLedgerMutation(
                     OutboxEntity(
                         entityType = "PAYMENT",
                         entityId = paymentEntity.id,
                         operationType = "INSERT",
                         createdAt = now
-                    )
+                    ), groupId = mutationGroup
                 )
             }
         }
@@ -153,30 +156,31 @@ class WorkRepositoryImpl(
     override suspend fun updateWorkEntry(workEntry: WorkEntry, reason: String?) {
         withContext(Dispatchers.IO) {
             database.withTransaction {
-                validateWork(workEntry)
                 val existing = workDao.getById(workEntry.id)
                     ?: throw IllegalArgumentException("Work entry with id ${workEntry.id} not found")
+                val correctionReason = EntryValidation.reason(reason)
+                validateWork(workEntry, existing.toDomain())
 
                 val updatedEntity = workEntry.toEntity().copy(
-                    version = existing.version + 1L,
+                    version = Math.addExact(existing.version, 1L),
                     updatedAt = System.currentTimeMillis(),
                     createdAt = existing.createdAt,
                     isDeleted = existing.isDeleted
                 )
                 workDao.update(updatedEntity)
 
-                auditDao.insert(
+                database.recordAudit(
                     AuditLogEntity(
                         id = UUID.randomUUID().toString(),
                         entityType = "WORK_ENTRY",
                         entityId = updatedEntity.id,
                         action = "UPDATE",
-                        details = reason ?: "Updated work entry ${updatedEntity.id}",
+                        details = correctionDetails(correctionReason, existing, updatedEntity),
                         timestamp = updatedEntity.updatedAt
                     )
                 )
 
-                outboxDao.insert(
+                database.enqueueLedgerMutation(
                     OutboxEntity(
                         entityType = "WORK_ENTRY",
                         entityId = updatedEntity.id,
@@ -191,8 +195,7 @@ class WorkRepositoryImpl(
     override suspend fun softDeleteWorkEntry(id: String, reason: String?) {
         withContext(Dispatchers.IO) {
             database.withTransaction {
-                val deletionReason = reason?.trim()
-                require(!deletionReason.isNullOrBlank()) { "A deletion reason is required" }
+                val deletionReason = EntryValidation.reason(reason)
                 val existing = workDao.getByIdIncludeDeleted(id)
                     ?: throw IllegalArgumentException("Work entry with id $id not found")
 
@@ -200,14 +203,14 @@ class WorkRepositoryImpl(
 
                 val deletedEntity = existing.copy(
                     isDeleted = true,
-                    version = existing.version + 1L,
+                    version = Math.addExact(existing.version, 1L),
                     updatedAt = System.currentTimeMillis()
                 )
                 workDao.update(deletedEntity)
 
                 database.recordDeletion("WORK_ENTRY", id, deletionSnapshot(existing), deletionReason, deletedEntity.updatedAt)
 
-                outboxDao.insert(
+                database.enqueueLedgerMutation(
                     OutboxEntity(
                         entityType = "WORK_ENTRY",
                         entityId = id,
@@ -229,12 +232,25 @@ class WorkRepositoryImpl(
             workDao.getTotalWorkPaiseForCustomer(customerId)
         }
     }
-    private suspend fun validateWork(work: WorkEntry) {
+    private suspend fun validateWork(work: WorkEntry, previous: WorkEntry? = null) {
+        val unchangedCharge = previous != null && work.quantityScaled == previous.quantityScaled &&
+            work.quantityUnit == previous.quantityUnit && work.ratePerUnitPaise == previous.ratePerUnitPaise &&
+            work.totalPaise == previous.totalPaise
         require(work.quantityScaled > 0L && work.ratePerUnitPaise >= 0L) { "Invalid quantity or rate" }
+        if (!unchangedCharge) {
+            require(work.ratePerUnitPaise > 0L && work.totalPaise > 0L) { "Work charge must be greater than zero" }
+        }
         require(work.totalPaise == ScaledQuantity.calculateTotalPaise(work.quantityScaled, work.ratePerUnitPaise)) { "Work total does not match quantity and rate" }
-        require(database.customerDao().getById(work.customerId) != null) { "Customer is not available" }
-        require(database.tractorDao().getById(work.tractorId) != null) { "Tractor is not available" }
+        EntryValidation.text(work.workType, "Work type", EntryValidation.SHORT_TEXT_LIMIT, previous?.workType)
+        require(work.workType.isNotBlank()) { "Work type is required" }
+        EntryValidation.notes(work.notes, previous?.notes)
+        EntryValidation.date(work.date)
+        if (previous == null || work.customerId != previous.customerId) {
+            require(database.customerDao().getById(work.customerId) != null) { "Customer is not available" }
+        }
+        if (previous == null || work.tractorId != previous.tractorId) {
+            require(database.tractorDao().getById(work.tractorId) != null) { "Tractor is not available" }
+        }
     }
 
 }
-

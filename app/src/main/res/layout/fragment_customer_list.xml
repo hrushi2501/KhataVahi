@@ -29,7 +29,8 @@
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etSearch"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/min_touch_target"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/min_touch_target"
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:maxLines="1"

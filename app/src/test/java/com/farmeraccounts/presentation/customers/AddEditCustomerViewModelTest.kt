@@ -94,7 +94,7 @@ class AddEditCustomerViewModelTest {
             allowSave.complete(Unit)
         }
         val model = AddEditCustomerViewModel(AddCustomerUseCase(repository), repository)
-        model.saveCustomer("Ramesh", null, null, "Anand", "9876543210") {}
+        model.saveCustomer("Ramesh", null, null, "Anand", "9876543210", correctionReason = "Corrected details") {}
         runCurrent()
         assertEquals(listOf("existing"), model.uiState.value.duplicateCandidates.map { it.id })
         assertEquals(0, repository.writes)
@@ -112,7 +112,7 @@ class AddEditCustomerViewModelTest {
             allowSave.complete(Unit)
         }
         val model = AddEditCustomerViewModel(AddCustomerUseCase(repository), repository)
-        model.saveCustomer("Ramesh", null, null, "Anand", "9876543210") {}
+        model.saveCustomer("Ramesh", null, null, "Anand", "9876543210", correctionReason = "Corrected details") {}
         runCurrent()
         model.saveCustomer("Ramesh", null, null, "Vadodara", "9876543210", confirmDuplicate = true) {}
         runCurrent()
@@ -149,7 +149,7 @@ class AddEditCustomerViewModelTest {
         val model = AddEditCustomerViewModel(AddCustomerUseCase(repository), repository)
         model.loadCustomer("self")
         runCurrent()
-        model.saveCustomer("Ramesh", null, null, "Anand", "9876543210") {}
+        model.saveCustomer("Ramesh", null, null, "Anand", "9876543210", correctionReason = "Corrected details") {}
         runCurrent()
         assertEquals(1, repository.updates)
         assertEquals(0, repository.writes)

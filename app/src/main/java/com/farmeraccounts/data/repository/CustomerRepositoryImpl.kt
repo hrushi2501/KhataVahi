@@ -1,6 +1,7 @@
 package com.farmeraccounts.data.repository
 
 import androidx.room.withTransaction
+import com.farmeraccounts.domain.validation.EntryValidation
 import com.farmeraccounts.data.local.db.AppDatabase
 import com.farmeraccounts.data.local.db.entity.AuditLogEntity
 import com.farmeraccounts.data.local.db.entity.OutboxEntity
@@ -20,7 +21,6 @@ class CustomerRepositoryImpl(
 ) : CustomerRepository {
 
     private val customerDao = database.customerDao()
-    private val auditDao = database.auditLogDao()
     private val outboxDao = database.outboxDao()
 
     override fun getAllActiveCustomers(): Flow<List<Customer>> {
@@ -50,6 +50,7 @@ class CustomerRepositoryImpl(
     override suspend fun addCustomer(customer: Customer) {
         withContext(Dispatchers.IO) {
             database.withTransaction {
+                EntryValidation.customer(customer)
                 val entity = customer.toEntity().copy(
                     version = 1L,
                     isDeleted = false,
@@ -58,7 +59,7 @@ class CustomerRepositoryImpl(
                 )
                 customerDao.insert(entity)
 
-                auditDao.insert(
+                database.recordAudit(
                     AuditLogEntity(
                         id = UUID.randomUUID().toString(),
                         entityType = "CUSTOMER",
@@ -69,7 +70,7 @@ class CustomerRepositoryImpl(
                     )
                 )
 
-                outboxDao.insert(
+                database.enqueueLedgerMutation(
                     OutboxEntity(
                         entityType = "CUSTOMER",
                         entityId = entity.id,
@@ -86,27 +87,29 @@ class CustomerRepositoryImpl(
             database.withTransaction {
                 val existing = customerDao.getById(customer.id)
                     ?: throw IllegalArgumentException("Customer with id ${customer.id} not found")
+                val correctionReason = EntryValidation.reason(reason)
 
+                EntryValidation.customer(customer, existing.toDomain())
                 val updatedEntity = customer.toEntity().copy(
-                    version = existing.version + 1L,
+                    version = Math.addExact(existing.version, 1L),
                     updatedAt = System.currentTimeMillis(),
                     createdAt = existing.createdAt,
                     isDeleted = existing.isDeleted
                 )
                 customerDao.update(updatedEntity)
 
-                auditDao.insert(
+                database.recordAudit(
                     AuditLogEntity(
                         id = UUID.randomUUID().toString(),
                         entityType = "CUSTOMER",
                         entityId = updatedEntity.id,
                         action = "UPDATE",
-                        details = reason ?: "Updated customer details for ${updatedEntity.name}",
+                        details = correctionDetails(correctionReason, existing, updatedEntity),
                         timestamp = updatedEntity.updatedAt
                     )
                 )
 
-                outboxDao.insert(
+                database.enqueueLedgerMutation(
                     OutboxEntity(
                         entityType = "CUSTOMER",
                         entityId = updatedEntity.id,
@@ -121,8 +124,7 @@ class CustomerRepositoryImpl(
     override suspend fun softDeleteCustomer(id: String, reason: String?) {
         withContext(Dispatchers.IO) {
             database.withTransaction {
-                val deletionReason = reason?.trim()
-                require(!deletionReason.isNullOrBlank()) { "A deletion reason is required" }
+                val deletionReason = EntryValidation.reason(reason)
                 val existing = customerDao.getByIdIncludeDeleted(id)
                     ?: throw IllegalArgumentException("Customer with id $id not found")
 
@@ -134,14 +136,14 @@ class CustomerRepositoryImpl(
 
                 val deletedEntity = existing.copy(
                     isDeleted = true,
-                    version = existing.version + 1L,
+                    version = Math.addExact(existing.version, 1L),
                     updatedAt = System.currentTimeMillis()
                 )
                 customerDao.update(deletedEntity)
 
                 database.recordDeletion("CUSTOMER", id, deletionSnapshot(existing), deletionReason, deletedEntity.updatedAt)
 
-                outboxDao.insert(
+                database.enqueueLedgerMutation(
                     OutboxEntity(
                         entityType = "CUSTOMER",
                         entityId = id,

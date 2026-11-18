@@ -43,7 +43,7 @@ class LegacyUpgradeIntegrityTest {
                 override fun onUpgrade(db:SupportSQLiteDatabase,oldVersion:Int,newVersion:Int)=Unit
             }).build())
         helper.writableDatabase;helper.close()
-        val db=Room.databaseBuilder(context,AppDatabase::class.java,name).addMigrations(AppDatabase.MIGRATION_2_3,AppDatabase.MIGRATION_3_4).allowMainThreadQueries().build()
+        val db=Room.databaseBuilder(context,AppDatabase::class.java,name).addMigrations(AppDatabase.MIGRATION_2_3,AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6, AppDatabase.MIGRATION_6_7).allowMainThreadQueries().build()
         try {
             assertEquals(AppDatabase.SEED_TRACTOR_BIG_ID,db.workEntryDao().getById("w")!!.tractorId)
             assertEquals(10000L,db.workEntryDao().getById("w")!!.totalPaise)

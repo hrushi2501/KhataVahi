@@ -52,4 +52,55 @@ class MutationReceiptReplayTest {
             assertEquals(2L,db.syncVersionDao().get("CUSTOMER","c1"))
         } finally { db.close() }
     }
+    @Test fun `restore barrier replays only existing frozen request and keeps newer edit pending`() = runBlocking {
+        val db=Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(),AppDatabase::class.java).build()
+        try {
+            db.customerDao().insert(CustomerEntity(id="c1",name="Original",createdAt=1,updatedAt=1))
+            db.outboxDao().insert(OutboxEntity(entityType="CUSTOMER",entityId="c1",operationType="INSERT"))
+            val submitted=mutableListOf<JsonObject>()
+            val processor=OutboxSyncProcessor(db, submit@{ params ->
+                submitted.add(params)
+                if (submitted.size == 1) throw IOException("Committed response lost")
+                buildJsonObject { put("request_id",params.getValue("p_request_id")); put("version",1) }.toString()
+            })
+            assertTrue(processor.processPending("owner").failedCount > 0)
+            db.customerDao().update(db.customerDao().getById("c1")!!.copy(name="Later",version=2,updatedAt=2))
+            db.outboxDao().insert(OutboxEntity(entityType="CUSTOMER",entityId="c1",operationType="UPDATE"))
+            val replay=processor.replayFrozenOnly("owner")
+            assertEquals(0,replay.failedCount)
+            assertEquals(2,submitted.size)
+            assertEquals(submitted[0],submitted[1])
+            assertEquals(1,db.outboxDao().getPendingCount())
+            assertEquals("Later",db.customerDao().getById("c1")!!.name)
+            assertEquals(1L,db.syncVersionDao().get("CUSTOMER","c1"))
+            assertTrue(db.uploadAttemptDao().getAll().isEmpty())
+        } finally { db.close() }
+    }
+
+    @Test fun `mismatched receipt never discards frozen request after a later edit`() = runBlocking {
+        val db=Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(),AppDatabase::class.java).build()
+        try {
+            db.customerDao().insert(CustomerEntity(id="c1",name="Original",createdAt=1,updatedAt=1))
+            db.outboxDao().insert(OutboxEntity(entityType="CUSTOMER",entityId="c1",operationType="INSERT"))
+            val requests=mutableListOf<JsonObject>()
+            val processor=OutboxSyncProcessor(db, submit@{ params ->
+                requests.add(params)
+                buildJsonObject {
+                    put("request_id",if(requests.size == 1) JsonPrimitive("mismatch") else params.getValue("p_request_id"))
+                    put("version",params.getValue("p_payload").jsonObject.getValue("version"))
+                }.toString()
+            })
+            assertTrue(processor.processPending("owner").failedCount>0)
+            assertEquals(1,db.uploadAttemptDao().getAll().size)
+            db.customerDao().update(db.customerDao().getById("c1")!!.copy(name="Later",version=2,updatedAt=2))
+            db.outboxDao().insert(OutboxEntity(entityType="CUSTOMER",entityId="c1",operationType="UPDATE"))
+            val outcome=processor.processPending("owner")
+            assertEquals(0,outcome.failedCount)
+            assertEquals(requests[0],requests[1])
+            assertNotEquals(requests[1].getValue("p_request_id"),requests[2].getValue("p_request_id"))
+            assertEquals(0,db.outboxDao().getUnconfirmedCount())
+            assertEquals(2L,db.syncVersionDao().get("CUSTOMER","c1"))
+        } finally { db.close() }
+    }
+
 }

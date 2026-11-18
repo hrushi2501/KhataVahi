@@ -24,6 +24,11 @@ val supabasePublishableKey = clientSetting("SUPABASE_PUBLISHABLE_KEY")
 require(supabaseUrl.startsWith("https://") && supabasePublishableKey.startsWith("sb_publishable_")) {
     "A Supabase HTTPS URL and publishable client key are required. Never use privileged keys."
 }
+val releaseSigningFile = rootProject.file("release-signing.properties")
+val releaseSigning = Properties()
+if (releaseSigningFile.exists()) {
+    releaseSigningFile.inputStream().use { releaseSigning.load(it) }
+}
 
 android {
     namespace = "com.farmeraccounts"
@@ -44,6 +49,14 @@ android {
 
     buildTypes {
         release {
+            if (releaseSigningFile.exists()) {
+                signingConfig = signingConfigs.create("localRelease") {
+                    storeFile = rootProject.file(requireNotNull(releaseSigning.getProperty("RELEASE_STORE_FILE")))
+                    storePassword = requireNotNull(releaseSigning.getProperty("RELEASE_STORE_PASSWORD"))
+                    keyAlias = requireNotNull(releaseSigning.getProperty("RELEASE_KEY_ALIAS"))
+                    keyPassword = requireNotNull(releaseSigning.getProperty("RELEASE_KEY_PASSWORD"))
+                }
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

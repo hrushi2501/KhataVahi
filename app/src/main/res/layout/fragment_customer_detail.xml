@@ -275,7 +275,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_medium"
                 android:gravity="center"
-                android:padding="@dimen/spacing_large"
+                android:padding="@dimen/screen_gutter"
                 android:text="@string/empty_ledger"
                 android:textColor="@color/text_secondary"
                 android:textSize="@dimen/text_size_body"

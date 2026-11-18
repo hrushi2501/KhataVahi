@@ -1,0 +1,32 @@
+<resources>
+    <string name="conflict_title">મેળ ન ખાતી નોંધ તપાસો</string>
+    <string name="conflict_none">તપાસવાની કોઈ નોંધ નથી. ક્લાઉડ જોડાણની સ્થિતિ તપાસો.</string>
+    <string name="conflict_record">નોંધ</string>
+    <string name="conflict_group">ક્લાઉડની નોંધોનું જૂથ</string>
+    <string name="conflict_group_help">આ જૂથ વાંચી શકાતું નથી. એપ અપડેટ કર્યા પછી ફરી પ્રયાસ કરો. મૂળ નોંધો સુરક્ષિત રહેશે.</string>
+    <string name="conflict_retry">ફરી તપાસો</string>
+    <string name="conflict_retry_done">નોંધો ફરી તપાસવામાં આવશે.</string>
+    <string name="conflict_retry_blocked">જૂથ હજુ વાંચી શકાયું નથી. મૂળ નોંધો સાચવેલી છે.</string>
+    <string name="conflict_load_error">તપાસવાની નોંધો ખોલી શકાઈ નથી.</string>
+    <string name="conflict_compare">ફોન પર:\n%1$s\n\nક્લાઉડ પર:\n%2$s\n\nજો સંબંધિત નોંધો એકસાથે હોય તો પસંદગી આખા જૂથને લાગુ પડશે.</string>
+    <string name="conflict_keep_cloud">ક્લાઉડ રાખો</string>
+    <string name="conflict_send_correction">ફોનની નોંધ મોકલો</string>
+    <string name="conflict_reason_hint">પસંદગીનું કારણ લખો</string>
+    <string name="conflict_reason_required">કારણ જરૂરી છે</string>
+    <string name="conflict_confirm">પુષ્ટિ કરો</string>
+    <string name="conflict_done">પસંદગી સાચવાઈ. ક્લાઉડ સ્થિતિ ફરી તપાસવામાં આવશે.</string>
+    <string name="conflict_review_blocked">આ નોંધ હજી બદલી શકાતી નથી. અગાઉનું મોકલાણ અને સંબંધિત જૂથ તપાસો; બધી નોંધો સાચવેલી છે.</string>
+    <string name="conflict_unavailable">વિગતો ઉપલબ્ધ નથી</string>
+    <string name="conflict_field_name">નામ</string><string name="conflict_field_amount">રકમ</string>
+    <string name="conflict_field_quantity">જથ્થો</string><string name="conflict_field_unit">એકમ</string>
+    <string name="conflict_field_rate">દર</string><string name="conflict_field_method">રીત</string>
+    <string name="conflict_field_category">શ્રેણી</string><string name="conflict_field_notes">નોંધ</string>
+    <string name="conflict_field_deleted">દૂર કરેલ</string><string name="conflict_yes">હા</string><string name="conflict_no">ના</string>
+    <string name="conflict_farm_preview">બિલની તપાસ જુઓ</string>
+    <string name="conflict_farm_preview_prompt">બિલ અને ફોનની બાકી નોંધોની માત્ર વાંચવા માટેની તપાસ કરો. કોઈ નોંધ બદલાશે નહીં.</string>
+    <string name="conflict_farm_preview_state">માત્ર તપાસ; કોઈ ફેરફાર મોકલાશે નહીં.</string>
+    <string name="conflict_farm_preview_version">ક્લાઉડ આવૃત્તિ %1$d · ફીડ ક્રમાંક %2$d</string>
+    <string name="conflict_farm_preview_operations">ફોન પર બાકી સંબંધિત ફેરફાર: %1$d</string>
+    <string name="conflict_farm_preview_digest">ક્લાઉડ / ફોન ઓળખ: %1$s / %2$s</string>
+    <string name="conflict_farm_preview_not_ready">બિલનો સુરક્ષિત મેળ હજી તૈયાર નથી. અગાઉનું મોકલાણ અનિશ્ચિત હોઈ શકે અથવા તપાસેલી મંજૂરી જરૂરી છે. આ તપાસ ખુલ્લી રાખો અને ફોન તથા ક્લાઉડની નોંધો સાચવો.</string>
+</resources>

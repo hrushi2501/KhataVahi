@@ -1,6 +1,7 @@
 package com.farmeraccounts.core.util
 
 import java.util.Locale
+import java.math.BigInteger
 
 /**
  * Deterministic financial formatters.
@@ -21,10 +22,10 @@ object FinancialFormatters {
      */
     fun formatPaiseToRupees(paise: Long): String {
         val isNegative = paise < 0
-        val absPaise = if (isNegative) -paise else paise
+        val absPaise = BigInteger.valueOf(paise).abs()
 
-        val rupees = absPaise / 100
-        val remainingPaise = absPaise % 100
+        val rupees = absPaise.divide(BigInteger.valueOf(100)).toLong()
+        val remainingPaise = absPaise.remainder(BigInteger.valueOf(100)).toLong()
 
         val formattedRupees = formatIndianNumbering(rupees)
         val formattedPaise = String.format(Locale.US, "%02d", remainingPaise)

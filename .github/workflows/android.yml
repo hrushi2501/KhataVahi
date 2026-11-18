@@ -9,7 +9,7 @@ concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  verify:
+  android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,5 +22,25 @@ jobs:
         uses: android-actions/setup-android@v4
       - name: Install compile SDK
         run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
-      - name: Compile, test and lint
-        run: ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
+      # Pull requests have no signing material. Release assembly here checks the
+      # minified code and resources but is not evidence of a signed candidate.
+      - name: Compile, test and lint both build variants
+        run: >-
+          ./gradlew --no-daemon
+          assembleDebug testDebugUnitTest lintDebug
+          assembleRelease testReleaseUnitTest lintRelease
+      - name: Check exported Room schemas
+        run: python3 scripts/check_room_schemas.py
+
+  postgres-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install local PostgreSQL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql
+      - name: Run isolated migrations and contract checks
+        run: |
+          export PATH="$(pg_config --bindir):$PATH"
+          python3 scripts/test_backend.py

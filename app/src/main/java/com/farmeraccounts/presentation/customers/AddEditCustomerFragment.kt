@@ -8,6 +8,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.core.widget.doAfterTextChanged
+import com.farmeraccounts.presentation.base.DurableFormFragment
+import kotlinx.serialization.json.*
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -20,7 +22,10 @@ import com.farmeraccounts.navigation.Navigator
 import com.farmeraccounts.presentation.base.ViewModelFactory
 import kotlinx.coroutines.launch
 
-class AddEditCustomerFragment : Fragment() {
+class AddEditCustomerFragment : DurableFormFragment() {
+
+    override val draftKind = "CUSTOMER"
+    override fun bindDraftAction(actionId: String) = viewModel.bindAction(actionId)
 
     private var _binding: FragmentAddEditCustomerBinding? = null
     private val binding get() = _binding!!
@@ -51,6 +56,7 @@ class AddEditCustomerFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        binding.tilCorrectionReason.visibility = if (customerId == null) View.GONE else View.VISIBLE
         populatedCustomer = savedInstanceState?.getBoolean("customer_populated", false) ?: false
         viewModel.loadCustomer(customerId)
         binding.etName.doAfterTextChanged { binding.tilName.error = null }
@@ -62,7 +68,7 @@ class AddEditCustomerFragment : Fragment() {
     }
 
     private fun submitForm(confirmDuplicate: Boolean = false) {
-        if (viewModel.uiState.value.isSaving || viewModel.uiState.value.isSaved) return
+        if (!draftReady || viewModel.uiState.value.isSaving || viewModel.uiState.value.isSaved) return
         binding.tilName.error = null
         if (binding.etName.text.isNullOrBlank()) {
             binding.tilName.setError(getString(R.string.error_customer_name))
@@ -76,7 +82,14 @@ class AddEditCustomerFragment : Fragment() {
         val village = binding.etVillage.text?.toString()
         val phone = binding.etPhone.text?.toString()
 
-        viewModel.saveCustomer(name, nickname, fatherName, village, phone, confirmDuplicate = confirmDuplicate) {}
+        val reason = binding.etCorrectionReason.text?.toString()
+        if (customerId != null && reason.isNullOrBlank()) {
+            binding.tilCorrectionReason.error = getString(R.string.correction_reason_required)
+            binding.etCorrectionReason.requestFocus()
+            return
+        }
+        afterDraftSaved { viewModel.saveCustomer(name, nickname, fatherName, village, phone,
+            confirmDuplicate = confirmDuplicate, correctionReason = reason) {} }
     }
 
     private fun showDuplicateWarning(state: AddEditCustomerUiState) {
@@ -165,12 +178,17 @@ class AddEditCustomerFragment : Fragment() {
                     binding.btnRetryCustomer.visibility = if (state.loadFailed) View.VISIBLE else View.GONE
                     showDuplicateWarning(state)
                     if (state.isSaved) {
-                        Toast.makeText(requireContext(), R.string.saved_on_phone, Toast.LENGTH_SHORT).show()
-                        (activity as? Navigator)?.navigateBack()
+                        finishSavedDraft()
                     }
                 }
             }
         }
+    }
+
+    override val draftEntityId: String? get() = customerId
+    override fun draftExtras() = buildJsonObject { put("populated", populatedCustomer) }
+    override fun restoreDraftExtras(extras: JsonObject) {
+        if (extras["populated"]?.jsonPrimitive?.booleanOrNull == true) populatedCustomer = true
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

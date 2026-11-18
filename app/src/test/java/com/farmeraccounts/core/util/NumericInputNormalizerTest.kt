@@ -83,5 +83,14 @@ class NumericInputNormalizerTest {
         assertEquals(0L, NumericInputNormalizer.parseQuantityToScaled("2x"))
         assertEquals(0L, NumericInputNormalizer.parseQuantityToScaled("9223372036854776"))
     }
+    @Test
+    fun `typed parsing distinguishes invalid input from a real zero`() {
+        assertEquals(NumericInputNormalizer.ParseResult.Valid(0), NumericInputNormalizer.parseMoney("0"))
+        assertEquals(NumericInputNormalizer.ParseResult.Invalid(NumericInputNormalizer.ParseError.EMPTY), NumericInputNormalizer.parseMoney(""))
+        assertEquals(NumericInputNormalizer.ParseResult.Invalid(NumericInputNormalizer.ParseError.PRECISION), NumericInputNormalizer.parseMoney("1.001"))
+        assertEquals(NumericInputNormalizer.ParseResult.Invalid(NumericInputNormalizer.ParseError.TOO_LONG), NumericInputNormalizer.parseMoney("9".repeat(65)))
+        assertEquals(NumericInputNormalizer.ParseResult.Invalid(NumericInputNormalizer.ParseError.OUT_OF_RANGE), NumericInputNormalizer.parseMoney("92233720368547758.08"))
+        assertEquals(NumericInputNormalizer.ParseResult.Valid(Long.MIN_VALUE), NumericInputNormalizer.parseMoney("-92233720368547758.08"))
+    }
 }
 

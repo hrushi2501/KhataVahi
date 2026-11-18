@@ -32,7 +32,11 @@ data class HomeUiState(
     val totals: DashboardTotals = DashboardTotals(0L, 0L, 0L, 0L, 0L, 0L),
     val recentActivities: List<RecentActivityUiItem> = emptyList(),
     val isLoading: Boolean = true,
-    val hasError: Boolean = false
+    val hasError: Boolean = false,
+    val historyIncomplete: Boolean = false,
+    val farmCostPaise: Long = 0L,
+    val farmPaidPaise: Long = 0L,
+    val tractorCostPaise: Long = 0L
 )
 
 class HomeViewModel(
@@ -40,7 +44,8 @@ class HomeViewModel(
     private val customerRepository: CustomerRepository,
     private val workRepository: WorkRepository,
     private val paymentRepository: PaymentRepository,
-    private val expenseRepository: ExpenseRepository
+    private val expenseRepository: ExpenseRepository,
+    private val readRepository: com.farmeraccounts.data.repository.LedgerReadRepository? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -59,6 +64,25 @@ class HomeViewModel(
     }
 
     private fun observeDashboardData() {
+        if (readRepository != null) {
+            observation = readRepository.observe().onEach { snapshot ->
+                val names = snapshot.customers.associateBy { it.id }
+                val activity = snapshot.work.map { work ->
+                    RecentActivityUiItem(work.id,
+                        "${names[work.customerId]?.name.orEmpty()} — ${DisplayLanguage.workType(work.workType)}",
+                        work.quantityUnit.bilingualTitle(), work.totalPaise, false, work.date)
+                } + snapshot.payments.map { payment ->
+                    RecentActivityUiItem(payment.id, names[payment.customerId]?.name.orEmpty(),
+                        payment.paymentMethod.bilingualTitle(), payment.amountPaise, true, payment.paymentDate)
+                }
+                _uiState.value = HomeUiState(snapshot.totals,
+                    activity.sortedWith(compareByDescending<RecentActivityUiItem> { it.timestamp }.thenBy { it.id }).take(6),
+                    isLoading = false, historyIncomplete = snapshot.historyIncomplete,
+                    farmCostPaise = snapshot.farmCostPaise, farmPaidPaise = snapshot.farmPaidPaise,
+                    tractorCostPaise = snapshot.tractorCostPaise)
+            }.catch { _uiState.value = _uiState.value.copy(isLoading = false, hasError = true) }.launchIn(viewModelScope)
+            return
+        }
         // Observe customers, work entries, payments, and expenses concurrently
         observation = combine(
             customerRepository.getAllActiveCustomers(),

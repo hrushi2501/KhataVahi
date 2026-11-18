@@ -35,7 +35,8 @@ class ViewModelFactory(
                     container.customerRepository,
                     container.workRepository,
                     container.paymentRepository,
-                    container.expenseRepository
+                    container.expenseRepository,
+                    com.farmeraccounts.data.repository.LedgerReadRepository(container.database)
                 ) as T
             }
             modelClass.isAssignableFrom(CustomerListViewModel::class.java) -> {
@@ -48,7 +49,8 @@ class ViewModelFactory(
             modelClass.isAssignableFrom(AddEditCustomerViewModel::class.java) -> {
                 AddEditCustomerViewModel(
                     container.addCustomerUseCase,
-                    container.customerRepository
+                    container.customerRepository,
+                    com.farmeraccounts.data.repository.LocalActionRunner(container.database)
                 ) as T
             }
             modelClass.isAssignableFrom(CustomerDetailViewModel::class.java) -> {
@@ -68,20 +70,23 @@ class ViewModelFactory(
                 AddWorkViewModel(
                     container.addWorkUseCase,
                     container.customerRepository,
-                    container.tractorRepository
+                    container.tractorRepository,
+                    com.farmeraccounts.data.repository.LocalActionRunner(container.database)
                 ) as T
             }
             modelClass.isAssignableFrom(RecordPaymentViewModel::class.java) -> {
                 RecordPaymentViewModel(
                     container.recordPaymentUseCase,
                     container.customerRepository,
-                    container.workRepository
+                    container.workRepository,
+                    com.farmeraccounts.data.repository.LocalActionRunner(container.database)
                 ) as T
             }
             modelClass.isAssignableFrom(RecordExpenseViewModel::class.java) -> {
                 RecordExpenseViewModel(
                     container.recordExpenseUseCase,
-                    container.tractorRepository
+                    container.tractorRepository,
+                    com.farmeraccounts.data.repository.LocalActionRunner(container.database)
                 ) as T
             }
             modelClass.isAssignableFrom(SettingsViewModel::class.java) -> {
