@@ -50,13 +50,30 @@ class LedgerReadRepository(private val database: AppDatabase) {
             val activeEventIds = farm.allEvents().filter { !it.isDeleted && it.expenseId in activeExpenseIds }.map { it.id }.toSet()
             val farmPaid = farm.allPaymentAllocations().filter { !it.isDeleted && it.eventId in activeEventIds && it.allocationId in farmIds }
                 .fold(0L) { sum, line -> Math.addExact(sum,line.amountPaise) }
-            check(farmPaid in 0..farmCost && farmCost <= cost) { "Farm allocation totals need review" }
+            val hasPendingInbox = database.syncInboxDao().getAll().any { !it.applied }
+            val historyIncomplete = hasPendingInbox || database.syncCheckpointDao().getAll().any {
+                !it.ownerId.startsWith("__") && !it.ownerId.contains(":") && it.state != "COMPLETE"
+            }
+            val safeFarmCost: Long
+            val safeFarmPaid: Long
+            val safeTractorCost: Long
+            if (historyIncomplete) {
+                val safeTotalCost = maxOf(0L, cost)
+                safeFarmCost = farmCost.coerceIn(0L, safeTotalCost)
+                safeFarmPaid = farmPaid.coerceIn(0L, safeFarmCost)
+                safeTractorCost = Math.subtractExact(safeTotalCost, safeFarmCost)
+            } else {
+                check(farmPaid in 0..farmCost && farmCost <= cost) { "Farm allocation totals need review" }
+                safeFarmCost = farmCost
+                safeFarmPaid = farmPaid
+                safeTractorCost = Math.subtractExact(cost, farmCost)
+            }
             LedgerSnapshot(DashboardTotals(due, advance, work, paid, cost, Math.subtractExact(paid,expenseCash)),
                 database.customerDao().getAllActive().map { it.toDomain() },
                 database.ledgerReadDao().recentWork().map { it.toDomain() },
                 database.ledgerReadDao().recentPayments().map { it.toDomain() },
-                database.syncCheckpointDao().getAll().any { !it.ownerId.startsWith("__") && !it.ownerId.contains(":") && it.state != "COMPLETE" },
-                farmCost, farmPaid, Math.subtractExact(cost,farmCost))
+                historyIncomplete,
+                safeFarmCost, safeFarmPaid, safeTractorCost)
         }
     }
 }

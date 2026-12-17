@@ -1,5 +1,6 @@
 package com.farmeraccounts.presentation.farm
 
+import android.app.DatePickerDialog
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -38,6 +39,8 @@ class FarmBillFragment : DurableFormFragment() {
     private var referenceFailed = false
     private var referencesLoading = true
     private var updatingChoices = false
+    private var isSaving = false
+    private var activeDatePicker: DatePickerDialog? = null
     override val draftKind="farm_bill"
     private var action: String?=null
     override fun bindDraftAction(actionId: String) { action=actionId }
@@ -58,6 +61,23 @@ class FarmBillFragment : DurableFormFragment() {
         choices(b.spPaidStatus,listOf(text("હમણાં ચૂકવેલ", "Paid now"),text("થોડું ચૂકવેલ", "Partly paid"),text("પછી ચૂકવવું", "Pay later")))
         choices(b.spPaymentMethod,PaymentMethod.entries.map { it.bilingualTitle() })
         if(b.etBillDate.text.isNullOrEmpty()) b.etBillDate.setText(LocalDate.now(ZoneId.of("Asia/Kolkata")).toString())
+        b.etBillDate.isFocusable = false
+        b.etBillDate.isClickable = true
+        b.etBillDate.setOnClickListener {
+            val current = runCatching { LocalDate.parse(NumericInputNormalizer.normalizeDigits(b.etBillDate.text?.toString()).trim()) }
+                .getOrElse { LocalDate.now(ZoneId.of("Asia/Kolkata")) }
+            activeDatePicker?.dismiss()
+            activeDatePicker = DatePickerDialog(
+                requireContext(),
+                { _, year, month, dayOfMonth ->
+                    b.etBillDate.setText(LocalDate.of(year, month + 1, dayOfMonth).toString())
+                },
+                current.year, current.monthValue - 1, current.dayOfMonth
+            ).apply {
+                setOnDismissListener { if (activeDatePicker === this) activeDatePicker = null }
+                show()
+            }
+        }
         b.tvFarmSaveError.visibility=View.GONE
         b.btnSaveBill.isEnabled=false
         super.onViewCreated(view,state)
@@ -108,7 +128,7 @@ class FarmBillFragment : DurableFormFragment() {
                     try {
                         choices(b.spField, labels(fields.map { it.name }, savedField, fields.map { it.id }))
                         choices(b.spSeason, labels(seasons.map { it.name }, savedSeason, seasons.map { it.id }))
-                        choices(b.spTractor, labels(tractors.map { it.displayName }, savedTractor, tractors.map { it.id }))
+                        choices(b.spTractor, labels(tractors.map { localizedTractorName(it.displayName) }, savedTractor, tractors.map { it.id }))
                         b.spField.setSelection(ReferenceSelection.position(savedField, fields.map { it.id }))
                         b.spSeason.setSelection(ReferenceSelection.position(savedSeason, seasons.map { it.id }))
                         b.spTractor.setSelection(ReferenceSelection.position(savedTractor, tractors.map { it.id }))
@@ -118,7 +138,10 @@ class FarmBillFragment : DurableFormFragment() {
                 }
             }
         }
-        b.btnSaveBill.setOnClickListener { afterDraftSaved { save() } }
+        b.btnSaveBill.setOnClickListener {
+            if (isSaving) return@setOnClickListener
+            afterDraftSaved { save() }
+        }
     }
     override fun draftExtras(): JsonObject = binding?.let { b -> buildJsonObject {
         put("purpose",b.spPurpose.selectedItemPosition); put("category",b.spCategory.selectedItemPosition); put("class",b.spCostClass.selectedItemPosition)
@@ -133,12 +156,20 @@ class FarmBillFragment : DurableFormFragment() {
         // emitted before the durable draft finished loading.
         referenceRetry.value++
     }}
+    private fun localizedTractorName(displayName: String): String = when (displayName) {
+        "મોટો ટ્રેક્ટર (Big Tractor)" -> text("મોટો ટ્રેક્ટર", "Big Tractor")
+        "નાનો ટ્રેક્ટર (Mini Tractor)" -> text("નાનો ટ્રેક્ટર", "Mini Tractor")
+        else -> displayName
+    }
+
     private fun save() {
         val b=binding ?: return; val id=action ?: return
+        if (isSaving) return
         if (referencesLoading || referenceFailed ||
             savedField?.let { id -> fields.none { it.id == id } } == true ||
             savedSeason?.let { id -> seasons.none { it.id == id } } == true ||
             savedTractor?.let { id -> tractors.none { it.id == id } } == true) return
+        isSaving = true
         b.btnSaveBill.isEnabled=false; b.tvFarmSaveError.visibility=View.GONE
         viewLifecycleOwner.lifecycleScope.launch {
             try {
@@ -148,7 +179,7 @@ class FarmBillFragment : DurableFormFragment() {
                 val tractorShare=if(b.spPurpose.selectedItemPosition==2) money(b.etTractorShare.text) else if(b.spPurpose.selectedItemPosition==1) amount else 0L
                 require(tractorShare in 0..amount && (b.spPurpose.selectedItemPosition!=2 || tractorShare>0 && tractorShare<amount))
                 val paid=when(b.spPaidStatus.selectedItemPosition) { 0->amount; 1->money(b.etPaidAmount.text); else->0L }; require(paid in 0..amount)
-                val date=LocalDate.parse(b.etBillDate.text.toString()).atStartOfDay(ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli()
+                val date=LocalDate.parse(NumericInputNormalizer.normalizeDigits(b.etBillDate.text?.toString()).trim()).atStartOfDay(ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli()
                 val field=savedField; val season=savedSeason
                 val tractor=savedTractor
                 require(savedField==null || fields.any { it.id==savedField }); require(savedSeason==null || seasons.any { it.id==savedSeason }); require(savedTractor==null || tractors.any { it.id==savedTractor })
@@ -158,12 +189,12 @@ class FarmBillFragment : DurableFormFragment() {
                 }
                 FarmRepository(db).createBill(MutationContext(id),CreateBillCommand(id=stable("bill"),category=ExpenseCategory.entries[b.spCategory.selectedItemPosition],amountPaise=amount,date=date,allocations=allocations,paidNowPaise=paid,paymentMethod=PaymentMethod.entries[b.spPaymentMethod.selectedItemPosition],costClass=CostClass.entries[b.spCostClass.selectedItemPosition],supplier=b.etSupplier.text?.toString()?.trim()?.ifEmpty { null },billReference=b.etBillReference.text?.toString()?.trim()?.ifEmpty { null },notes=b.etBillNotes.text?.toString()?.trim()?.ifEmpty { null }))
                 finishSavedDraft()
-            } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled } catch (_: Exception) { b.tvFarmSaveError.text=text("રકમ, તારીખ અને પસંદગી તપાસો", "Check amounts, date and choices"); b.tvFarmSaveError.visibility=View.VISIBLE
+            } catch (cancelled: kotlinx.coroutines.CancellationException) { isSaving = false; throw cancelled } catch (_: Exception) { isSaving = false; b.tvFarmSaveError.text=text("રકમ, તારીખ અને પસંદગી તપાસો", "Check amounts, date and choices"); b.tvFarmSaveError.visibility=View.VISIBLE
                 b.btnSaveBill.isEnabled = !referencesLoading && !referenceFailed &&
                     (savedField == null || fields.any { it.id == savedField }) &&
                     (savedSeason == null || seasons.any { it.id == savedSeason }) &&
                     (savedTractor == null || tractors.any { it.id == savedTractor }) }
         }
     }
-    override fun onDestroyView() { binding=null; super.onDestroyView() }
+    override fun onDestroyView() { activeDatePicker?.dismiss(); activeDatePicker = null; binding=null; super.onDestroyView() }
 }

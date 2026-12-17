@@ -1,6 +1,13 @@
 package com.farmeraccounts.data.local.db
 
+import android.content.ContentValues
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import com.farmeraccounts.data.remote.mapper.TimestampIsoConverter
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import java.util.UUID
 import com.farmeraccounts.data.farm.*
 import com.farmeraccounts.data.local.db.entity.*
 import com.farmeraccounts.data.local.db.dao.*
@@ -349,9 +356,41 @@ abstract class AppDatabase : RoomDatabase() {
                                 listOf(SEED_TRACTOR_BIG_ID, "મોટો ટ્રેક્ટર (Big Tractor)", "Mahindra Sarpanch", "BIG"),
                                 listOf(SEED_TRACTOR_MINI_ID, "નાનો ટ્રેક્ટર (Mini Tractor)", null, "MINI")
                             )) {
+                                val tractorId = requireNotNull(id)
+                                val tractorName = requireNotNull(name)
+                                val tractorType = requireNotNull(type)
                                 val now = System.currentTimeMillis()
-                                db.execSQL("INSERT INTO tractors (id, display_name, model, type, created_at, updated_at, version, is_deleted) VALUES (?, ?, ?, ?, ?, ?, 1, 0)", arrayOf(id, name, model, type, now, now))
-                                db.execSQL("INSERT INTO outbox (entity_type, entity_id, operation_type, created_at, retry_count, sync_status) VALUES ('TRACTOR', ?, 'INSERT', ?, 0, 'PENDING')", arrayOf(id, now))
+                                db.execSQL("INSERT INTO tractors (id, display_name, model, type, created_at, updated_at, version, is_deleted) VALUES (?, ?, ?, ?, ?, ?, 1, 0)", arrayOf(tractorId, tractorName, model, tractorType, now, now))
+                                val outboxValues = ContentValues().apply {
+                                    put("entity_type", "TRACTOR")
+                                    put("entity_id", tractorId)
+                                    put("operation_type", "INSERT")
+                                    put("created_at", now)
+                                    put("retry_count", 0)
+                                    put("sync_status", "PENDING")
+                                }
+                                val seq = db.insert("outbox", SQLiteDatabase.CONFLICT_ABORT, outboxValues)
+                                val iso = TimestampIsoConverter.toIsoString(now)
+                                val record = buildJsonObject {
+                                    put("id", tractorId)
+                                    put("owner_id", "")
+                                    put("display_name", tractorName)
+                                    if (model == null) put("model", JsonNull) else put("model", model)
+                                    put("type", tractorType)
+                                    put("created_at", iso)
+                                    put("updated_at", iso)
+                                    put("version", 1L)
+                                    put("is_deleted", false)
+                                }
+                                val payload = buildJsonObject {
+                                    put("record", record)
+                                    put("outbox_sequence_id", seq)
+                                }.toString()
+                                val eventId = UUID.randomUUID().toString()
+                                db.execSQL(
+                                    "INSERT INTO immutable_operations (id, group_id, entity_type, entity_id, operation, payload_json, reason, predecessor_id, created_at) VALUES (?, ?, 'TRACTOR', ?, 'CREATE', ?, NULL, NULL, ?)",
+                                    arrayOf(eventId, eventId, tractorId, payload, now)
+                                )
                             }
                         }
                     })

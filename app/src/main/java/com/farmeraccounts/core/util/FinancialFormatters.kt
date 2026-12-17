@@ -50,18 +50,11 @@ object FinancialFormatters {
     }
 
     /**
-     * Produces a bilingual currency representation:
-     * e.g. "₹ ૧,૪૫,૨૫૦.૦૦ (₹ 1,45,250.00)"
+     * Produces a single-language currency representation matching the active app locale.
      */
     fun formatPaiseForLanguage(paise: Long): String {
         val value = formatPaiseToRupees(paise)
         return DisplayLanguage.text(toGujaratiNumerals(value), value)
-    }
-
-    fun formatPaiseBilingual(paise: Long): String {
-        val englishFormat = formatPaiseToRupees(paise)
-        val gujaratiFormat = toGujaratiNumerals(englishFormat)
-        return "$gujaratiFormat ($englishFormat)"
     }
 
     /**

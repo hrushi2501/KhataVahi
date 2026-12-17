@@ -45,6 +45,7 @@ class CustomerDetailFragment : Fragment() {
     }
 
     private lateinit var ledgerAdapter: CustomerLedgerAdapter
+    private var hasLoadedOnce = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -137,6 +138,7 @@ class CustomerDetailFragment : Fragment() {
                     }
                 }
                 viewModel.uiState.collect { state ->
+                    if (state.isLoading && hasLoadedOnce) return@collect
                     val ready = !state.isLoading && state.ledger != null && state.errorMessage == null
                     binding.ledgerScroll.visibility = if (ready) View.VISIBLE else View.GONE
                     binding.layoutLedgerStatus.visibility = if (ready) View.GONE else View.VISIBLE
@@ -148,6 +150,7 @@ class CustomerDetailFragment : Fragment() {
                         else -> R.string.ledger_not_found
                     })
                     if (!ready) return@collect
+                    hasLoadedOnce = true
                     val ledger = state.ledger ?: return@collect
                     val customer = ledger.customer
                     val balance = ledger.balance
@@ -177,8 +180,8 @@ class CustomerDetailFragment : Fragment() {
                     }
 
                     // Balance overview
-                    binding.tvTotalWork.text = FinancialFormatters.formatPaiseToRupees(balance.totalWorkPaise)
-                    binding.tvTotalPaid.text = FinancialFormatters.formatPaiseToRupees(balance.totalPaidPaise)
+                    binding.tvTotalWork.text = FinancialFormatters.formatPaiseForLanguage(balance.totalWorkPaise)
+                    binding.tvTotalPaid.text = FinancialFormatters.formatPaiseForLanguage(balance.totalPaidPaise)
 
                     when {
                         balance.isDue -> {

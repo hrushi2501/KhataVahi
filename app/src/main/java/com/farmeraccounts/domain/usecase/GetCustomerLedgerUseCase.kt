@@ -1,5 +1,7 @@
 package com.farmeraccounts.domain.usecase
 
+import androidx.room.withTransaction
+import com.farmeraccounts.data.local.db.AppDatabase
 import com.farmeraccounts.domain.model.CustomerBalance
 import com.farmeraccounts.domain.model.CustomerLedger
 import com.farmeraccounts.domain.model.LedgerEntry
@@ -13,14 +15,25 @@ import kotlinx.coroutines.flow.first
 class GetCustomerLedgerUseCase(
     private val customerRepository: CustomerRepository,
     private val workRepository: WorkRepository,
-    private val paymentRepository: PaymentRepository
+    private val paymentRepository: PaymentRepository,
+    private val database: AppDatabase? = null
 ) {
     suspend operator fun invoke(customerId: String): CustomerLedger {
-        val customer = customerRepository.getCustomerById(customerId)
-            ?: throw IllegalArgumentException("Customer with id $customerId not found")
-
-        val workEntries = workRepository.getWorkEntriesForCustomer(customerId).first()
-        val payments = paymentRepository.getPaymentsForCustomer(customerId).first()
+        val (customer, workEntries, payments) = if (database != null) {
+            database.withTransaction {
+                val c = customerRepository.getCustomerById(customerId)
+                    ?: throw IllegalArgumentException("Customer with id $customerId not found")
+                val w = workRepository.getWorkEntriesForCustomer(customerId).first()
+                val p = paymentRepository.getPaymentsForCustomer(customerId).first()
+                Triple(c, w, p)
+            }
+        } else {
+            val c = customerRepository.getCustomerById(customerId)
+                ?: throw IllegalArgumentException("Customer with id $customerId not found")
+            val w = workRepository.getWorkEntriesForCustomer(customerId).first()
+            val p = paymentRepository.getPaymentsForCustomer(customerId).first()
+            Triple(c, w, p)
+        }
 
         data class TimelineItem(
             val date: Long,

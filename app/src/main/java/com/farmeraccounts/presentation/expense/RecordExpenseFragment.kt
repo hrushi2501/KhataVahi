@@ -47,6 +47,7 @@ class RecordExpenseFragment : DurableFormFragment() {
     private var restoredTractorId: String? = null
     private var selectedTractor: Tractor? = null
     private var selectedExpenseDate: Long = System.currentTimeMillis()
+    private var activeDatePicker: DatePickerDialog? = null
 
     private val dateFormat = SimpleDateFormat("dd/MM/yyyy", Locale.US)
 
@@ -74,7 +75,7 @@ class RecordExpenseFragment : DurableFormFragment() {
         setupCategoryDropdown()
         setupDatePicker()
         setupSaveButton()
-        binding.etAmount.doAfterTextChanged { binding.tilAmount.error = null }
+        binding.etAmount.doAfterTextChanged { binding.tilAmount.error = null; viewModel.clearError(); binding.tvSaveError.visibility = View.GONE }
         observeTractors()
     }
 
@@ -94,7 +95,8 @@ class RecordExpenseFragment : DurableFormFragment() {
 
         binding.etExpenseDate.setOnClickListener {
             val calendar = Calendar.getInstance().apply { timeInMillis = selectedExpenseDate }
-            DatePickerDialog(
+            activeDatePicker?.dismiss()
+            activeDatePicker = DatePickerDialog(
                 requireContext(),
                 { _, year, month, dayOfMonth ->
                     calendar.set(year, month, dayOfMonth)
@@ -104,7 +106,10 @@ class RecordExpenseFragment : DurableFormFragment() {
                 calendar.get(Calendar.YEAR),
                 calendar.get(Calendar.MONTH),
                 calendar.get(Calendar.DAY_OF_MONTH)
-            ).show()
+            ).apply {
+                setOnDismissListener { if (activeDatePicker === this) activeDatePicker = null }
+                show()
+            }
         }
     }
 
@@ -220,6 +225,8 @@ class RecordExpenseFragment : DurableFormFragment() {
     }
 
     override fun onDestroyView() {
+        activeDatePicker?.dismiss()
+        activeDatePicker = null
         super.onDestroyView()
         _binding = null
     }

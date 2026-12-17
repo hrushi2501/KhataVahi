@@ -7,9 +7,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.farmeraccounts.data.local.db.entity.ExpenseEntity
 import com.farmeraccounts.data.local.db.entity.TractorEntity
-import kotlinx.serialization.Serializable
 
-@Serializable
 @Entity(tableName = "farm_fields")
 data class FarmFieldEntity(
     @PrimaryKey val id: String, val name: String,
@@ -22,7 +20,6 @@ data class FarmFieldEntity(
     @ColumnInfo(name = "is_deleted") val isDeleted: Boolean = false
 )
 
-@Serializable
 @Entity(tableName = "crop_seasons", foreignKeys = [ForeignKey(entity = FarmFieldEntity::class, parentColumns = ["id"], childColumns = ["field_id"], onDelete = ForeignKey.RESTRICT)], indices = [Index("field_id")])
 data class CropSeasonEntity(
     @PrimaryKey val id: String, val name: String, val crop: String,
@@ -36,7 +33,6 @@ data class CropSeasonEntity(
     @ColumnInfo(name = "is_deleted") val isDeleted: Boolean = false
 )
 
-@Serializable
 @Entity(tableName = "expense_details", foreignKeys = [ForeignKey(entity = ExpenseEntity::class, parentColumns = ["id"], childColumns = ["id"], onDelete = ForeignKey.RESTRICT)])
 data class ExpenseDetailsEntity(
     @PrimaryKey val id: String,
@@ -50,7 +46,6 @@ data class ExpenseDetailsEntity(
     @ColumnInfo(name = "is_deleted") val isDeleted: Boolean = false
 )
 
-@Serializable
 @Entity(tableName = "expense_allocations", foreignKeys = [
     ForeignKey(entity = ExpenseEntity::class, parentColumns = ["id"], childColumns = ["expense_id"], onDelete = ForeignKey.RESTRICT),
     ForeignKey(entity = TractorEntity::class, parentColumns = ["id"], childColumns = ["tractor_id"], onDelete = ForeignKey.RESTRICT),
@@ -72,7 +67,6 @@ data class ExpenseAllocationEntity(
     @ColumnInfo(name = "is_deleted") val isDeleted: Boolean = false
 )
 
-@Serializable
 @Entity(tableName = "expense_events", foreignKeys = [
     ForeignKey(entity = ExpenseEntity::class, parentColumns = ["id"], childColumns = ["expense_id"], onDelete = ForeignKey.RESTRICT),
     ForeignKey(entity = ExpenseEventEntity::class, parentColumns = ["id"], childColumns = ["referenced_event_id"], onDelete = ForeignKey.RESTRICT)
@@ -93,7 +87,6 @@ data class ExpenseEventEntity(
     @ColumnInfo(name = "is_deleted") val isDeleted: Boolean = false
 )
 
-@Serializable
 @Entity(tableName = "expense_payment_allocations", foreignKeys = [
     ForeignKey(entity = ExpenseEventEntity::class, parentColumns = ["id"], childColumns = ["event_id"], onDelete = ForeignKey.RESTRICT),
     ForeignKey(entity = ExpenseAllocationEntity::class, parentColumns = ["id"], childColumns = ["allocation_id"], onDelete = ForeignKey.RESTRICT)

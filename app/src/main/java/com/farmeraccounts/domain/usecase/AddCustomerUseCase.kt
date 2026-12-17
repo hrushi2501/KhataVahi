@@ -1,5 +1,6 @@
 package com.farmeraccounts.domain.usecase
 
+import com.farmeraccounts.core.util.DisplayLanguage
 import com.farmeraccounts.domain.model.Customer
 import com.farmeraccounts.domain.repository.CustomerRepository
 import java.util.UUID
@@ -14,7 +15,9 @@ class AddCustomerUseCase(
         village: String? = null,
         phone: String? = null
     ): Customer {
-        require(name.isNotBlank()) { "Customer name cannot be empty (ગ્રાહકનું નામ જરૂરી છે)" }
+        require(name.isNotBlank()) {
+            DisplayLanguage.text("ગ્રાહકનું નામ જરૂરી છે", "Customer name is required")
+        }
 
         val customer = Customer(
             id = UUID.randomUUID().toString(),

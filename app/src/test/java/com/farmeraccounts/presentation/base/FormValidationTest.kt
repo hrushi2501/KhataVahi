@@ -14,11 +14,11 @@ class FormValidationTest {
     }
 
     @Test
-    fun `optional initial payment accepts omitted and explicit zero but rejects invalid input`() {
-        listOf(null, "", "0", "૦.૦૦", "10.50").forEach {
+    fun `optional initial payment accepts omitted and explicit zero including dot-zero-zero but rejects invalid input`() {
+        listOf(null, "", "0", "૦.૦૦", ".00", ".0", "₹ .00", "10.50").forEach {
             assertTrue("Rejected valid payment: $it", FormValidation.optionalPayment(it))
         }
-        listOf("abc", "-1", "0.001", "999999999999999999999999").forEach {
+        listOf("abc", "-1", "0.001", ".", "999999999999999999999999").forEach {
             assertFalse("Accepted invalid payment: $it", FormValidation.optionalPayment(it))
         }
     }

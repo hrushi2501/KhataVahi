@@ -1,6 +1,5 @@
 package com.farmeraccounts.presentation.customers
 
-import com.farmeraccounts.core.util.DisplayLanguage
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
@@ -38,13 +37,13 @@ class CustomerAdapter(
 
             val detailsList = mutableListOf<String>()
             if (!customer.nickname.isNullOrBlank()) detailsList.add("(${customer.nickname})")
-            if (!customer.fatherName.isNullOrBlank()) detailsList.add(DisplayLanguage.text("પિતા: ${customer.fatherName}", "Father: ${customer.fatherName}"))
-            if (!customer.village.isNullOrBlank()) detailsList.add(DisplayLanguage.text("ગામ: ${customer.village}", "Village: ${customer.village}"))
+            if (!customer.fatherName.isNullOrBlank()) detailsList.add(context.getString(R.string.customer_father_format, customer.fatherName))
+            if (!customer.village.isNullOrBlank()) detailsList.add(context.getString(R.string.customer_village_format, customer.village))
 
             binding.tvCustomerDetails.text = if (detailsList.isNotEmpty()) {
                 detailsList.joinToString(" • ")
             } else {
-                DisplayLanguage.text("ગામ નોંધાયેલ નથી", "No village info")
+                context.getString(R.string.no_village_info)
             }
 
             binding.tvCustomerPhone.text = customer.phone ?: ""
@@ -54,19 +53,19 @@ class CustomerAdapter(
                 balance.isDue -> {
                     binding.tvBalanceStatus.text = context.getString(R.string.status_due)
                     binding.tvBalanceStatus.setTextColor(ContextCompat.getColor(context, R.color.income_green))
-                    binding.tvCustomerBalance.text = FinancialFormatters.formatPaiseToRupees(balance.outstandingPaise)
+                    binding.tvCustomerBalance.text = FinancialFormatters.formatPaiseForLanguage(balance.outstandingPaise)
                     binding.tvCustomerBalance.setTextColor(ContextCompat.getColor(context, R.color.income_green))
                 }
                 balance.isAdvance -> {
                     binding.tvBalanceStatus.text = context.getString(R.string.status_advance)
                     binding.tvBalanceStatus.setTextColor(ContextCompat.getColor(context, R.color.primary))
-                    binding.tvCustomerBalance.text = FinancialFormatters.formatPaiseToRupees(-balance.outstandingPaise)
+                    binding.tvCustomerBalance.text = FinancialFormatters.formatPaiseForLanguage(-balance.outstandingPaise)
                     binding.tvCustomerBalance.setTextColor(ContextCompat.getColor(context, R.color.primary))
                 }
                 else -> {
                     binding.tvBalanceStatus.text = context.getString(R.string.status_settled)
                     binding.tvBalanceStatus.setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
-                    binding.tvCustomerBalance.text = "₹ 0.00"
+                    binding.tvCustomerBalance.text = FinancialFormatters.formatPaiseForLanguage(0L)
                     binding.tvCustomerBalance.setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
                 }
             }

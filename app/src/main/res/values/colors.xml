@@ -3,7 +3,6 @@
     <!-- Deep Green Agricultural Primary -->
     <color name="primary">#1B5E20</color>
     <color name="on_primary">#FFFFFF</color>
-    <color name="primary_dark">#0E3A13</color>
     <color name="primary_container">#C8E6C9</color>
     <color name="on_primary_container">#002105</color>
 
@@ -15,7 +14,6 @@
 
     <!-- Pure White Light Background & Surfaces -->
     <color name="background">#F6F8F3</color>
-    <color name="on_background">#1A1C19</color>
     <color name="surface">#FFFFFF</color>
     <color name="on_surface">#1A1C19</color>
     <color name="surface_variant">#EDF3E9</color>
@@ -30,6 +28,7 @@
     <!-- Semantic Colors -->
     <color name="income_green">#1B5E20</color>
     <color name="expense_red">#B71C1C</color>
+    <color name="on_expense_red">#FFFFFF</color>
     <color name="status_chip_bg">#E8F5E9</color>
     <color name="glass_tint">#EEF5EB</color>
     <color name="glass_edge">#B5C8AE</color>

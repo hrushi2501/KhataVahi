@@ -39,10 +39,13 @@ import java.util.Locale
 class AddWorkFragment : DurableFormFragment() {
 
     override val draftKind = "WORK"
+    override val draftEntityId: String? get() = arguments?.getString(ARG_CUSTOMER_ID)
     override fun bindDraftAction(actionId: String) = viewModel.bindAction(actionId)
 
     private var _binding: FragmentAddWorkBinding? = null
     private val binding get() = _binding!!
+    private var activeDatePicker: DatePickerDialog? = null
+    private var customerAdapter: com.farmeraccounts.presentation.customers.CustomerSearchAdapter? = null
 
     private val viewModel: AddWorkViewModel by viewModels {
         val app = requireActivity().application as FarmerAccountsApp
@@ -88,9 +91,10 @@ class AddWorkFragment : DurableFormFragment() {
         setupDatePicker()
         setupCalculationWatchers()
         setupSaveButton()
-        binding.etQuantity.doAfterTextChanged { binding.tilQuantity.error = null }
-        binding.etRate.doAfterTextChanged { binding.tilRate.error = null }
-        binding.etInitialPayment.doAfterTextChanged { binding.tilInitialPayment.error = null }
+        binding.actvCustomer.threshold = 1
+        binding.etQuantity.doAfterTextChanged { binding.tilQuantity.error = null; viewModel.clearError(); binding.tvSaveError.visibility = View.GONE }
+        binding.etRate.doAfterTextChanged { binding.tilRate.error = null; viewModel.clearError(); binding.tvSaveError.visibility = View.GONE }
+        binding.etInitialPayment.doAfterTextChanged { binding.tilInitialPayment.error = null; viewModel.clearError(); binding.tvSaveError.visibility = View.GONE }
         observeFormData()
     }
 
@@ -132,7 +136,8 @@ class AddWorkFragment : DurableFormFragment() {
 
         binding.etDate.setOnClickListener {
             val calendar = Calendar.getInstance().apply { timeInMillis = selectedDateTimestamp }
-            DatePickerDialog(
+            activeDatePicker?.dismiss()
+            activeDatePicker = DatePickerDialog(
                 requireContext(),
                 { _, year, month, dayOfMonth ->
                     calendar.set(year, month, dayOfMonth)
@@ -142,7 +147,10 @@ class AddWorkFragment : DurableFormFragment() {
                 calendar.get(Calendar.YEAR),
                 calendar.get(Calendar.MONTH),
                 calendar.get(Calendar.DAY_OF_MONTH)
-            ).show()
+            ).apply {
+                setOnDismissListener { if (activeDatePicker === this) activeDatePicker = null }
+                show()
+            }
         }
     }
 
@@ -235,7 +243,13 @@ class AddWorkFragment : DurableFormFragment() {
                             if (selectedCustomer == null) {
                                 binding.actvCustomer.setText("", false)
                                 binding.tilCustomer.error = getString(R.string.reference_changed)
-                            } else binding.actvCustomer.setText(selectedCustomer?.getDisplayName(), false)
+                            } else {
+                                val currentText = binding.actvCustomer.text?.toString().orEmpty()
+                                val expected = selectedCustomer?.getDisplayName().orEmpty()
+                                if (currentText != expected && currentText != com.farmeraccounts.presentation.customers.CustomerSearchAdapter.label(selectedCustomer!!)) {
+                                    binding.actvCustomer.setText(expected, false)
+                                }
+                            }
                         }
                         val wantedTractor = selectedTractor?.id ?: restoredTractorId
                         if (wantedTractor != null && !data.isLoading) {
@@ -244,11 +258,16 @@ class AddWorkFragment : DurableFormFragment() {
                             if (selectedTractor == null) {
                                 binding.actvTractor.setText("", false)
                                 binding.tilTractor.error = getString(R.string.reference_changed)
-                            } else binding.actvTractor.setText(selectedTractor?.localizedDisplayName(), false)
+                            } else if (binding.actvTractor.text?.toString() != selectedTractor?.localizedDisplayName()) {
+                                binding.actvTractor.setText(selectedTractor?.localizedDisplayName(), false)
+                            }
                         }
                         // Customers dropdown
-                        val customerAdapter = com.farmeraccounts.presentation.customers.CustomerSearchAdapter(requireContext(), data.customers)
-                        binding.actvCustomer.setAdapter(customerAdapter)
+                        val adapter = customerAdapter ?: com.farmeraccounts.presentation.customers.CustomerSearchAdapter(requireContext(), data.customers).also {
+                            customerAdapter = it
+                            binding.actvCustomer.setAdapter(it)
+                        }
+                        adapter.updateCustomers(data.customers)
 
                         // Preselect if requested
                         if (selectedCustomer == null && preselectedCustomerId != null) {
@@ -260,9 +279,11 @@ class AddWorkFragment : DurableFormFragment() {
                         }
 
                         binding.actvCustomer.setOnItemClickListener { _, _, position, _ ->
-                            selectedCustomer = customerAdapter.getItem(position)
+                            selectedCustomer = adapter.getItem(position)
                             preselectedCustomerId = selectedCustomer?.id
                             binding.tilCustomer.error = null
+                            viewModel.clearError()
+                            binding.tvSaveError.visibility = View.GONE
                         }
 
                         // Tractors dropdown
@@ -334,16 +355,21 @@ class AddWorkFragment : DurableFormFragment() {
         put("type", selectedWorkType.name); put("unit", selectedUnit.name); put("method", selectedPaymentMethod.name); put("date", selectedDateTimestamp)
     }
     override fun restoreDraftExtras(extras: JsonObject) {
-        preselectedCustomerId = extras["customer"]?.jsonPrimitive?.contentOrNull ?: preselectedCustomerId
-        restoredTractorId = extras["tractor"]?.jsonPrimitive?.contentOrNull ?: restoredTractorId
-        extras["type"]?.jsonPrimitive?.contentOrNull?.let { selectedWorkType = WorkType.valueOf(it) }
-        extras["unit"]?.jsonPrimitive?.contentOrNull?.let { selectedUnit = QuantityUnit.valueOf(it) }
-        extras["method"]?.jsonPrimitive?.contentOrNull?.let { selectedPaymentMethod = PaymentMethod.valueOf(it) }
+        if (extras.containsKey("customer")) {
+            preselectedCustomerId = extras["customer"]?.jsonPrimitive?.contentOrNull
+            selectedCustomer = viewModel.formData.value.customers.find { it.id == preselectedCustomerId }
+            binding.actvCustomer.setText(selectedCustomer?.getDisplayName().orEmpty(), false)
+        }
+        val tractorKey = if (extras.containsKey("tractorId")) "tractorId" else if (extras.containsKey("tractor")) "tractor" else null
+        if (tractorKey != null) {
+            restoredTractorId = extras[tractorKey]?.jsonPrimitive?.contentOrNull
+            selectedTractor = viewModel.formData.value.tractors.find { it.id == restoredTractorId }
+            binding.actvTractor.setText(selectedTractor?.localizedDisplayName().orEmpty(), false)
+        }
+        extras["type"]?.jsonPrimitive?.contentOrNull?.let { runCatching { WorkType.valueOf(it) }.getOrNull() }?.let { selectedWorkType = it }
+        extras["unit"]?.jsonPrimitive?.contentOrNull?.let { runCatching { QuantityUnit.valueOf(it) }.getOrNull() }?.let { selectedUnit = it }
+        extras["method"]?.jsonPrimitive?.contentOrNull?.let { runCatching { PaymentMethod.valueOf(it) }.getOrNull() }?.let { selectedPaymentMethod = it }
         selectedDateTimestamp = extras["date"]?.jsonPrimitive?.longOrNull ?: selectedDateTimestamp
-        selectedCustomer = viewModel.formData.value.customers.find { it.id == preselectedCustomerId }
-        selectedTractor = viewModel.formData.value.tractors.find { it.id == restoredTractorId }
-        binding.actvCustomer.setText(selectedCustomer?.getDisplayName().orEmpty(), false)
-        binding.actvTractor.setText(selectedTractor?.localizedDisplayName().orEmpty(), false)
         setupStaticDropdowns(); setupDatePicker()
     }
 
@@ -358,6 +384,9 @@ class AddWorkFragment : DurableFormFragment() {
     }
 
     override fun onDestroyView() {
+        activeDatePicker?.dismiss()
+        activeDatePicker = null
+        customerAdapter = null
         super.onDestroyView()
         _binding = null
     }

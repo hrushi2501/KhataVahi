@@ -12,8 +12,6 @@ object FormValidation {
 
     fun optionalPayment(text: String?): Boolean {
         if (text.isNullOrBlank()) return true
-        if (positiveAmount(text)) return true
-        // The parser uses zero for invalid input too. Accept only an explicit valid zero.
-        return text.trim().matches(Regex("[0૦०]+([.][0૦०]{0,2})?"))
+        return NumericInputNormalizer.parseNonNegativeMoney(text) is NumericInputNormalizer.ParseResult.Valid
     }
 }

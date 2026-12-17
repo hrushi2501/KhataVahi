@@ -28,7 +28,7 @@ class NumericInputNormalizerTest {
 
     @Test
     fun `normalizeDigits strips currency symbol, commas, and spaces`() {
-        val mixedInput = " ₹ ૧,૨૫,૦૦૦.૫૦ "
+        val mixedInput = " ₹ ૧,૨૫,\u00A0૦૦૦.૫૦ "
         assertEquals("125000.50", NumericInputNormalizer.normalizeDigits(mixedInput))
     }
 
@@ -91,6 +91,9 @@ class NumericInputNormalizerTest {
         assertEquals(NumericInputNormalizer.ParseResult.Invalid(NumericInputNormalizer.ParseError.TOO_LONG), NumericInputNormalizer.parseMoney("9".repeat(65)))
         assertEquals(NumericInputNormalizer.ParseResult.Invalid(NumericInputNormalizer.ParseError.OUT_OF_RANGE), NumericInputNormalizer.parseMoney("92233720368547758.08"))
         assertEquals(NumericInputNormalizer.ParseResult.Valid(Long.MIN_VALUE), NumericInputNormalizer.parseMoney("-92233720368547758.08"))
+        assertEquals(NumericInputNormalizer.ParseResult.Invalid(NumericInputNormalizer.ParseError.MALFORMED), NumericInputNormalizer.parseNonNegativeMoney("-500"))
+        assertEquals(0L, NumericInputNormalizer.parseRupeesToPaise("-500"))
+        assertEquals(0L, NumericInputNormalizer.parseQuantityToScaled("-2.5"))
     }
 }
 

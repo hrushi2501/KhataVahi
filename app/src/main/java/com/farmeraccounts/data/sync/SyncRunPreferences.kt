@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.withTransaction
 import com.farmeraccounts.data.local.db.AppDatabase
 import com.farmeraccounts.data.local.db.entity.OutboxEntity
+import com.farmeraccounts.data.repository.enqueueLedgerMutation
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -51,9 +52,12 @@ internal class SyncRunPreferences(private val context: Context, private val supp
         database.withTransaction {
             val pending = database.outboxDao().getUnconfirmed()
             for (id in listOf(AppDatabase.SEED_TRACTOR_BIG_ID, AppDatabase.SEED_TRACTOR_MINI_ID)) {
-                if (database.tractorDao().getByIdIncludeDeleted(id) != null &&
+                val tractor = database.tractorDao().getByIdIncludeDeleted(id)
+                if (tractor != null &&
+                    tractor.version == 1L &&
+                    database.syncVersionDao().get("TRACTOR", id) == null &&
                     pending.none { it.entityType == "TRACTOR" && it.entityId == id }) {
-                    database.outboxDao().insert(OutboxEntity(entityType = "TRACTOR", entityId = id, operationType = "INSERT"))
+                    database.enqueueLedgerMutation(OutboxEntity(entityType = "TRACTOR", entityId = id, operationType = "INSERT"))
                 }
             }
         }

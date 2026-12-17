@@ -2,8 +2,7 @@
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/background">
+    android:layout_height="match_parent">
 
     <androidx.core.widget.NestedScrollView
         android:id="@+id/ledgerScroll"
@@ -54,6 +53,7 @@
                             style="@style/Widget.Material3.Button.TextButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:minHeight="@dimen/min_touch_target"
                             android:text="@string/btn_edit"
                             android:textColor="@color/primary"
                             android:textSize="@dimen/text_size_secondary" />
@@ -91,9 +91,10 @@
                             style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:minHeight="44dp"
+                            android:minHeight="@dimen/min_touch_target"
                             android:text="@string/btn_call"
                             android:textColor="@color/primary"
+                            android:textSize="@dimen/text_size_secondary"
                             app:icon="@drawable/ic_phone"
                             app:iconTint="@color/primary" />
 
@@ -110,6 +111,7 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:baselineAligned="false"
                         android:orientation="horizontal">
 
                         <LinearLayout
@@ -123,7 +125,7 @@
                                 android:layout_height="wrap_content"
                                 android:text="@string/ledger_work_label"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="@dimen/text_size_caption" />
+                                android:textSize="@dimen/text_size_secondary" />
 
                             <TextView
                                 android:id="@+id/tvTotalWork"
@@ -146,7 +148,7 @@
                                 android:layout_height="wrap_content"
                                 android:text="@string/ledger_paid_label"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="@dimen/text_size_caption" />
+                                android:textSize="@dimen/text_size_secondary" />
 
                             <TextView
                                 android:id="@+id/tvTotalPaid"
@@ -176,7 +178,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/status_due"
                             android:textColor="@color/primary"
-                            android:textSize="@dimen/text_size_caption"
+                            android:textSize="@dimen/text_size_secondary"
                             android:textStyle="bold" />
 
                         <TextView

@@ -405,8 +405,12 @@ class ConflictRepository(private val context: Context, private val database: App
         val bill = requireNotNull(rows["EXPENSE" to billId]) { "Cloud bill is missing" }
         require(bill["is_deleted"]?.jsonPrimitive?.booleanOrNull != true) { "A cloud tombstone cannot be overwritten" }
         require(rows["EXPENSE_DETAILS" to billId]?.get("is_deleted")?.jsonPrimitive?.booleanOrNull != true) { "Bill details are deleted" }
-        val activeAllocations = rows.filterKeys { it.first == "EXPENSE_ALLOCATION" }.values.filter {
-            it["is_deleted"]?.jsonPrimitive?.booleanOrNull != true && it["archived"]?.jsonPrimitive?.booleanOrNull != true
+        val knownBillAllocations = rows.filterKeys { it.first == "EXPENSE_ALLOCATION" }.values.filter {
+            it["is_deleted"]?.jsonPrimitive?.booleanOrNull != true
+        }
+        val knownBillAllocationIds = knownBillAllocations.map { it.getValue("id").jsonPrimitive.content }.toSet()
+        val activeAllocations = knownBillAllocations.filter {
+            it["archived"]?.jsonPrimitive?.booleanOrNull != true
         }
         require(activeAllocations.size <= 64) { "Bill has too many active allocations" }
         val allocationWeights = activeAllocations.associate { row ->
@@ -429,7 +433,7 @@ class ConflictRepository(private val context: Context, private val database: App
             val season = row["season_id"]?.jsonPrimitive?.contentOrNull
             require(purpose in setOf("OWN_FARM","TRACTOR_BUSINESS")) { "Bill purpose is invalid" }
             if (purpose == "OWN_FARM") {
-                require(activeReference("farm_fields",field) && activeReference("crop_seasons",season)) { "Farm field or season is unavailable" }
+                require(activeReference("fields",field) && activeReference("seasons",season)) { "Farm field or season is unavailable" }
                 if (season != null && field != null) {
                     val seasonField = snapshot.getValue("seasons").jsonArray.firstOrNull { it.jsonObject["id"]?.jsonPrimitive?.content == season }
                         ?.jsonObject?.get("field_id")?.jsonPrimitive?.contentOrNull
@@ -495,7 +499,7 @@ class ConflictRepository(private val context: Context, private val database: App
             }
             for (row in lines) {
                 val allocationId = row.getValue("allocation_id").jsonPrimitive.content
-                require(allocationId in allocationWeights) { "Financial event references a retired or foreign allocation" }
+                require(allocationId in knownBillAllocationIds) { "Financial event references a retired or foreign allocation" }
                 actualByAllocation[allocationId] = (actualByAllocation[allocationId] ?: BigInteger.ZERO) +
                     BigInteger.valueOf(row.getValue("amount_paise").jsonPrimitive.long)
             }
@@ -504,7 +508,7 @@ class ConflictRepository(private val context: Context, private val database: App
         val expected = if (paid == BigInteger.ZERO) emptyMap() else PaymentApportionment.cumulative(
             allocationWeights,paid.toLong()
         )
-        require((allocationWeights.keys + actualByAllocation.keys + expected.keys).all { id ->
+        require((knownBillAllocationIds + actualByAllocation.keys + expected.keys).all { id ->
             (actualByAllocation[id] ?: BigInteger.ZERO) == BigInteger.valueOf(expected[id] ?: 0L)
         }) { "Payments do not match cumulative allocation targets after rebase" }
     }
@@ -682,7 +686,14 @@ class ConflictRepository(private val context: Context, private val database: App
                 val remoteKeys = records.mapNotNull { record ->
                     tableType(record.getValue("table_name").jsonPrimitive.content)?.let { it to record.getValue("payload").jsonObject.getValue("id").jsonPrimitive.content }
                 }.toSet()
-                require(remoteKeys.containsAll(memberKeys)) { "Cloud history does not contain every local group member; review each remaining record first" }
+                val unconfirmedChildTypes = setOf("EXPENSE_ALLOCATION", "EXPENSE_EVENT", "EXPENSE_PAYMENT_ALLOCATION")
+                val localOnlyChildKeys = if (decision == ConflictDecision.ACCEPT_CLOUD) {
+                    memberKeys.filter { (type, entityId) ->
+                        type in unconfirmedChildTypes && database.syncVersionDao().get(type, entityId) == null
+                    }.toSet()
+                } else emptySet()
+                val requiredRemoteKeys = memberKeys - localOnlyChildKeys
+                require(remoteKeys.containsAll(requiredRemoteKeys)) { "Cloud history does not contain every local group member; review each remaining record first" }
                 if (decision == ConflictDecision.SUBMIT_CORRECTION) require(records.none { record ->
                     val payload = record.getValue("payload").jsonObject
                     (tableType(record.getValue("table_name").jsonPrimitive.content) to payload.getValue("id").jsonPrimitive.content) in memberKeys &&
@@ -699,6 +710,19 @@ class ConflictRepository(private val context: Context, private val database: App
                     (tableType(record.getValue("table_name").jsonPrimitive.content) to payload.getValue("id").jsonPrimitive.content) in memberKeys
                 } }) { "Newer cloud changes arrived; review again" }
                 database.outboxDao().acknowledge(sequences.toList())
+                if (decision == ConflictDecision.ACCEPT_CLOUD) {
+                    val now = System.currentTimeMillis()
+                    for ((type, entityId) in localOnlyChildKeys - remoteKeys) {
+                        when (type) {
+                            "EXPENSE_ALLOCATION" -> database.farmDao().allAllocations().firstOrNull { it.id == entityId && !it.isDeleted }
+                                ?.let { database.farmDao().upsertAllocation(it.copy(isDeleted = true, updatedAt = now)) }
+                            "EXPENSE_EVENT" -> database.farmDao().event(entityId)?.takeIf { !it.isDeleted }
+                                ?.let { database.farmDao().upsertEvent(it.copy(isDeleted = true, updatedAt = now)) }
+                            "EXPENSE_PAYMENT_ALLOCATION" -> database.farmDao().allPaymentAllocations().firstOrNull { it.id == entityId && !it.isDeleted }
+                                ?.let { database.farmDao().upsertPaymentAllocation(it.copy(isDeleted = true, updatedAt = now)) }
+                        }
+                    }
+                }
                 val applier = VersionedHydrationManager(database,client,context)
                 for (record in records) {
                     val table = record.getValue("table_name").jsonPrimitive.content
@@ -771,15 +795,20 @@ class ConflictRepository(private val context: Context, private val database: App
                 require(decision != ConflictDecision.SUBMIT_CORRECTION || remote["is_deleted"]?.jsonPrimitive?.booleanOrNull != true) { "Deleted records cannot be restored implicitly. Create a reviewed new record" }
                 // Intent stays in immutable_operations; only its delivery is explicitly declined.
                 database.outboxDao().acknowledge(pending.map { it.sequenceId })
-                VersionedHydrationManager(database,requireNotNull(client),context).applyRecord(table,remote)
+                VersionedHydrationManager(database,client,context).applyRecord(table,remote)
                 database.syncVersionDao().set(SyncVersionEntity(type,conflict.entityId,expectedRemoteVersion))
                 if(decision == ConflictDecision.SUBMIT_CORRECTION) {
                     val local=Json.parseToJsonElement(conflict.localJson)
+                    val localDeleted = local.jsonObject["is_deleted"]?.jsonPrimitive?.booleanOrNull == true
                     when(type) {
-                        "CUSTOMER" -> CustomerRepositoryImpl(database).updateCustomer(Json.decodeFromJsonElement<CustomerDto>(local).toEntity().toDomain(),reviewedReason)
-                        "WORK_ENTRY" -> WorkRepositoryImpl(database).updateWorkEntry(Json.decodeFromJsonElement<WorkEntryDto>(local).toEntity().toDomain(),reviewedReason)
-                        "PAYMENT" -> PaymentRepositoryImpl(database).updatePayment(Json.decodeFromJsonElement<PaymentDto>(local).toEntity().toDomain(),reviewedReason)
-                        "EXPENSE" -> ExpenseRepositoryImpl(database).updateExpense(Json.decodeFromJsonElement<ExpenseDto>(local).toEntity().toDomain(),reviewedReason)
+                        "CUSTOMER" -> if (localDeleted) CustomerRepositoryImpl(database).softDeleteCustomer(conflict.entityId, reviewedReason)
+                            else CustomerRepositoryImpl(database).updateCustomer(Json.decodeFromJsonElement<CustomerDto>(local).toEntity().toDomain(),reviewedReason)
+                        "WORK_ENTRY" -> if (localDeleted) WorkRepositoryImpl(database).softDeleteWorkEntry(conflict.entityId, reviewedReason)
+                            else WorkRepositoryImpl(database).updateWorkEntry(Json.decodeFromJsonElement<WorkEntryDto>(local).toEntity().toDomain(),reviewedReason)
+                        "PAYMENT" -> if (localDeleted) PaymentRepositoryImpl(database).softDeletePayment(conflict.entityId, reviewedReason)
+                            else PaymentRepositoryImpl(database).updatePayment(Json.decodeFromJsonElement<PaymentDto>(local).toEntity().toDomain(),reviewedReason)
+                        "EXPENSE" -> if (localDeleted) ExpenseRepositoryImpl(database).softDeleteExpense(conflict.entityId, reviewedReason)
+                            else ExpenseRepositoryImpl(database).updateExpense(Json.decodeFromJsonElement<ExpenseDto>(local).toEntity().toDomain(),reviewedReason)
                         else -> error("Create a reviewed correction for this record type")
                     }
                 }

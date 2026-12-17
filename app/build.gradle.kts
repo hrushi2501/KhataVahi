@@ -19,6 +19,9 @@ if (secretsFile.exists()) {
 }
 fun clientSetting(name: String): String =
     (System.getenv(name) ?: secretsProperties.getProperty(name) ?: publicConfig.getProperty(name) ?: "").trim()
+fun escapeBuildConfigString(value: String): String =
+    value.replace("\\", "\\\\").replace("\"", "\\\"")
+
 val supabaseUrl = clientSetting("SUPABASE_URL")
 val supabasePublishableKey = clientSetting("SUPABASE_PUBLISHABLE_KEY")
 require(supabaseUrl.startsWith("https://") && supabasePublishableKey.startsWith("sb_publishable_")) {
@@ -43,8 +46,8 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
-        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$supabasePublishableKey\"")
+        buildConfigField("String", "SUPABASE_URL", "\"${escapeBuildConfigString(supabaseUrl)}\"")
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"${escapeBuildConfigString(supabasePublishableKey)}\"")
     }
 
     buildTypes {
@@ -71,10 +74,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
 
-    kotlinOptions {
-        jvmTarget = "21"
-    }
-
     buildFeatures {
         viewBinding = true
         buildConfig = true
@@ -82,6 +81,12 @@ android {
 
     ksp {
         arg("room.schemaLocation", "$rootDir/schemas")
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
     }
 }
 

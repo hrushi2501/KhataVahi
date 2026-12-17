@@ -7,8 +7,13 @@ from urllib.parse import urlsplit, unquote
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
-TABLES = ('customers', 'tractors', 'work_entries', 'payments', 'expenses',
-          'audit_logs', 'sync_changes', 'deleted_logs', 'mutation_receipts')
+TABLES = (
+    'customers', 'tractors', 'work_entries', 'payments', 'expenses',
+    'audit_logs', 'sync_changes', 'deleted_logs', 'mutation_receipts',
+    'ledger_batch_receipts', 'mutation_events', 'ledger_feed_groups', 'ledger_feed_records',
+    'farm_fields', 'crop_seasons', 'expense_details', 'expense_allocations',
+    'expense_events', 'expense_payment_allocations',
+)
 
 
 def main():
@@ -40,7 +45,7 @@ def main():
     assert int(counts.pop('baseline')) > 0, 'No customer rows available to establish isolation baseline'
     assert set(counts) == set(TABLES)
     assert all(int(value) == 0 for value in counts.values()), 'Unrelated subject can see protected rows'
-    print('PASS: unrelated authenticated subject sees zero rows across all 9 RLS tables; no data changed.')
+    print(f'PASS: unrelated authenticated subject sees zero rows across all {len(TABLES)} RLS tables; no data changed.')
 
 
 if __name__ == '__main__':

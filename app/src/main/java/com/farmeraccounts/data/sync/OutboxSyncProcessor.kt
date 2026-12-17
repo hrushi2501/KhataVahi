@@ -154,7 +154,8 @@ class OutboxSyncProcessor private constructor(
         check(authorized?.invoke(ownerId) ?: (supabaseClient.auth.currentUserOrNull()?.id == ownerId)) { "Sign in with this ledger's owner" }
         val reviewedReason = EntryValidation.reason(reason)
         val recoveryGroup = legacyRecoveryGroup(conflictId) // UUID required by MutationContext
-        val initialConflict = requireNotNull(database.conflictDao().get(conflictId)) { "Review item no longer exists" }
+        LedgerMaintenance.mutex.withLock {
+            val initialConflict = requireNotNull(database.conflictDao().get(conflictId)) { "Review item no longer exists" }
         val original = requireNotNull(database.uploadAttemptDao().getAll().firstOrNull { it.requestId == initialConflict.entityId }) {
             "Frozen request is unavailable"
         }
@@ -192,7 +193,7 @@ class OutboxSyncProcessor private constructor(
             if (!matches) throw LegacyReviewAlreadyQueuedException(
                 "A farm conversion already has saved choices. Sync that conversion before reviewing again."
             )
-            return@withContext recoveryGroup
+            return@withLock recoveryGroup
         }
         val expectedVersion = database.syncVersionDao().get("EXPENSE",expenseId)
         val command = LegacyExpenseConversionCommand(
@@ -251,7 +252,8 @@ class OutboxSyncProcessor private constructor(
                 require(currentPayload == payload) { "Phone expense changed after the frozen request; inspect it again" }
                 require(authenticatedOwnerMatches(ownerId)) { "Sign in with this ledger's owner" }
             }
-        recoveryGroup
+            recoveryGroup
+        }
     }
 
     private suspend fun authenticatedOwnerMatches(ownerId: String): Boolean =
@@ -306,6 +308,15 @@ class OutboxSyncProcessor private constructor(
                 if (queued.any { it.entityId in parents && it.syncStatus == "PENDING" })
                     outboxDao.updateStatusAndError(failed.sequenceId, "PENDING", failed.retryCount, null)
             }
+            for (failed in queued.filter { it.syncStatus == "FAILED" && it.sequenceId !in protectedIds && it.sequenceId !in reviewedLegacySequences &&
+                it.entityType.equals("DELETED_LOG", ignoreCase = true) &&
+                (it.lastError?.contains("Deletion is not confirmed", ignoreCase = true) == true ||
+                    it.lastError?.contains("23503", ignoreCase = true) == true ||
+                    it.lastError?.contains("foreign key constraint", ignoreCase = true) == true) }) {
+                if (database.deletedLogDao().getById(failed.entityId) != null) {
+                    outboxDao.updateStatusAndError(failed.sequenceId, "PENDING", failed.retryCount, null)
+                }
+            }
             // A v2 operation is immutable: a later edit is not permission to rewrite
             // or retry a rejected predecessor. Legacy rows keep the old repair path.
             val immutableSequences = database.immutableOperationDao().getAll().mapNotNull {
@@ -342,63 +353,83 @@ class OutboxSyncProcessor private constructor(
             runCatching { json.parseToJsonElement(it.payloadJson).jsonObject["outbox_sequence_id"]?.jsonPrimitive?.longOrNull }.getOrNull()
         }.toSet()
         val captured = outboxDao.getPendingBatch(MAX_MUTATIONS_PER_PASS).filter { it.sequenceId !in immutableSequences }
-        val groups = captured.groupBy { it.entityType.uppercase() to it.entityId }.values
+        val (deletedLogItems, otherItems) = captured.partition { it.entityType.equals("DELETED_LOG", ignoreCase = true) }
         var processed = 0
-        for (items in groups) {
-            val latest = items.maxBy { it.sequenceId }
-            val heldLegacySequences = legacyReplacementOriginalSequences()
-            val failed = outboxDao.getFailed().filter { it.sequenceId !in heldLegacySequences }.map { it.entityId }.toSet()
-            if (latest.entityId in failed || dependencyIds(latest).any { it in failed }) {
-                blockedCount += items.size
-                continue
-            }
-            database.withTransaction {
-                items.forEach { outboxDao.updateStatus(it.sequenceId, "IN_PROGRESS", it.retryCount) }
-            }
-            try {
-                if (uploadOverride != null) uploadOverride.invoke(latest, ownerId)
-                else {
-                    val attempt = freezeAttempt(latest, items, ownerId)
-                    database.uploadAttemptDao().insert(attempt)
-                    confirmAttempt(attempt, ownerId)
-                }
-                // Only the captured IDs are acknowledged. Edits created during the request stay pending.
-                database.withTransaction { outboxDao.acknowledge(items.map { it.sequenceId }) }
-                processed += items.size
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                val retryable = isRetryable(error)
-                // RestException.message includes request headers; never persist it (authentication data).
-                val detail = if (error is RestException) error.error else error.message
-                val message = (detail ?: "Unknown sync error").take(500)
-                database.withTransaction {
-                    if (isConclusiveRejection(error)) {
-                        val ids=items.map { it.sequenceId }.toSet()
-                        for (attempt in database.uploadAttemptDao().getAll()) {
-                            if (json.decodeFromString<List<Long>>(attempt.sequenceIdsJson).any { it in ids }) database.uploadAttemptDao().delete(attempt.requestId)
-                        }
+        suspend fun processNonImmutableGroups(groups: Collection<List<OutboxEntity>>): OutboxSyncResult? {
+            for (items in groups) {
+                val latest = items.maxBy { it.sequenceId }
+                val heldLegacySequences = legacyReplacementOriginalSequences()
+                val failed = outboxDao.getFailed().filter { it.sequenceId !in heldLegacySequences }.map { it.entityId }.toSet()
+                val unconfirmedSoftDeletes = if (latest.entityType.equals("DELETED_LOG", ignoreCase = true)) {
+                    val log = database.deletedLogDao().getById(latest.entityId)
+                    log != null && outboxDao.getUnconfirmed().any {
+                        it.entityType.equals(log.entityType, ignoreCase = true) && it.entityId == log.entityId && it.operationType == "SOFT_DELETE"
                     }
-                    items.forEach {
-                        outboxDao.updateStatusAndError(
-                            it.sequenceId, if (retryable) "PENDING" else "FAILED",
-                            (it.retryCount.toLong() + 1).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), message
-                        )
-                    }
-                }
-                if (!retryable) {
+                } else false
+                if (unconfirmedSoftDeletes || latest.entityId in failed || dependencyIds(latest).any { it in failed }) {
                     blockedCount += items.size
-                    failureMessages += "${latest.entityType} needs review"
                     continue
                 }
-                return@withContext OutboxSyncResult(
-                    processed, items.size,
-                    listOf("Entity ${latest.entityType}:${latest.entityId} failed: $message"),
-                    retryable && (error !is RestException || error.statusCode != 401)
-                )
+                database.withTransaction {
+                    items.forEach { outboxDao.updateStatus(it.sequenceId, "IN_PROGRESS", it.retryCount) }
+                }
+                try {
+                    if (uploadOverride != null) uploadOverride.invoke(latest, ownerId)
+                    else {
+                        val attempt = freezeAttempt(latest, items, ownerId)
+                        database.uploadAttemptDao().insert(attempt)
+                        confirmAttempt(attempt, ownerId)
+                    }
+                    // Only the captured IDs are acknowledged. Edits created during the request stay pending.
+                    database.withTransaction { outboxDao.acknowledge(items.map { it.sequenceId }) }
+                    processed += items.size
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    val retryable = isRetryable(error)
+                    // RestException.message includes request headers; never persist it (authentication data).
+                    val detail = if (error is RestException) error.error else error.message
+                    val message = (detail ?: "Unknown sync error").take(500)
+                    var hitRetryCap = false
+                    database.withTransaction {
+                        if (isConclusiveRejection(error)) {
+                            val ids=items.map { it.sequenceId }.toSet()
+                            for (attempt in database.uploadAttemptDao().getAll()) {
+                                if (json.decodeFromString<List<Long>>(attempt.sequenceIdsJson).any { it in ids }) database.uploadAttemptDao().delete(attempt.requestId)
+                            }
+                        }
+                        items.forEach {
+                            val nextRetry = (it.retryCount.toLong() + 1).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                            val exhausted = nextRetry >= MAX_RETRY_COUNT
+                            if (exhausted) hitRetryCap = true
+                            outboxDao.updateStatusAndError(
+                                it.sequenceId, if (retryable && !exhausted) "PENDING" else "FAILED",
+                                nextRetry, message
+                            )
+                        }
+                    }
+                    if (!retryable || hitRetryCap) {
+                        blockedCount += items.size
+                        failureMessages += "${latest.entityType} needs review"
+                        continue
+                    }
+                    return OutboxSyncResult(
+                        processed, items.size,
+                        listOf("Entity ${latest.entityType}:${latest.entityId} failed: $message"),
+                        retryable && (error !is RestException || error.statusCode != 401)
+                    )
+                }
             }
+            return null
         }
+        processNonImmutableGroups(otherItems.groupBy { it.entityType.uppercase() to it.entityId }.values)?.let { return@withContext it }
         val immutableResult = processImmutableOperations(ownerId)
+        if (immutableResult.hasRetryableWork && immutableResult.errors.isNotEmpty()) {
+            return@withContext immutableResult.copy(processedCount = processed + immutableResult.processedCount)
+        }
+        processNonImmutableGroups(deletedLogItems.groupBy { it.entityType.uppercase() to it.entityId }.values)?.let {
+            return@withContext it.copy(processedCount = it.processedCount + immutableResult.processedCount)
+        }
         val finalBlockedCount = maxOf(outboxDao.getFailedCount(),immutableResult.failedCount)
         val finalErrors = if (finalBlockedCount == 0) emptyList() else (failureMessages + immutableResult.errors).distinct()
         OutboxSyncResult(processed + immutableResult.processedCount, finalBlockedCount,
@@ -445,7 +476,26 @@ class OutboxSyncProcessor private constructor(
                 catch (_: Exception) { return OutboxSyncResult(processed,group.size,listOf("Upload interrupted"),true) }
                 continue
             }
-            val attempt = freezeBatch(group, ownerId)
+            val attempt = try {
+                freezeBatch(group, ownerId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                val message = (error.message ?: "Failed to prepare mutation group").take(500)
+                database.withTransaction {
+                    group.forEach { op ->
+                        val seq = sequence(op)
+                        val row = outstanding.getValue(seq)
+                        outboxDao.updateStatusAndError(
+                            seq, "FAILED",
+                            (row.retryCount.toLong() + 1).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), message
+                        )
+                    }
+                }
+                blocked += group.size
+                errors += message
+                continue
+            }
             database.withTransaction {
                 database.uploadAttemptDao().insert(attempt)
                 group.forEach { outboxDao.updateStatus(sequence(it), "IN_PROGRESS", outstanding.getValue(sequence(it)).retryCount) }
@@ -493,7 +543,22 @@ class OutboxSyncProcessor private constructor(
     private suspend fun dependencyIds(item: OutboxEntity): Set<String> = when (item.entityType.uppercase()) {
         "WORK_ENTRY" -> workEntryDao.getByIdIncludeDeleted(item.entityId)?.let { setOf(it.customerId, it.tractorId) }.orEmpty()
         "PAYMENT" -> paymentDao.getByIdIncludeDeleted(item.entityId)?.let { setOfNotNull(it.customerId, it.workEntryId) }.orEmpty()
-        "EXPENSE" -> expenseDao.getByIdIncludeDeleted(item.entityId)?.tractorId?.let { setOf(it) }.orEmpty()
+        "EXPENSE" -> buildSet {
+            expenseDao.getByIdIncludeDeleted(item.entityId)?.tractorId?.let(::add)
+            for (alloc in database.farmDao().allocations(item.entityId)) {
+                alloc.tractorId?.let(::add)
+                alloc.fieldId?.let(::add)
+                alloc.seasonId?.let(::add)
+            }
+        }
+        "CROP_SEASON" -> database.farmDao().season(item.entityId)?.fieldId?.let(::setOf).orEmpty()
+        "EXPENSE_DETAILS" -> setOf(item.entityId)
+        "EXPENSE_ALLOCATION" -> database.farmDao().allAllocations().firstOrNull { it.id == item.entityId }
+            ?.let { setOfNotNull(it.expenseId, it.tractorId, it.fieldId, it.seasonId) }.orEmpty()
+        "EXPENSE_EVENT" -> database.farmDao().event(item.entityId)
+            ?.let { setOfNotNull(it.expenseId, it.referencedEventId) }.orEmpty()
+        "EXPENSE_PAYMENT_ALLOCATION" -> database.farmDao().allPaymentAllocations().firstOrNull { it.id == item.entityId }
+            ?.let { setOf(it.eventId, it.allocationId) }.orEmpty()
         else -> emptySet()
     }
 
@@ -668,15 +733,23 @@ class OutboxSyncProcessor private constructor(
                 database.conflictDao().set(ConflictEntity("$owner:LEGACY_PROTOCOL:${attempt.requestId}",owner,
                     "LEGACY_PROTOCOL",attempt.requestId,attempt.payloadJson,"null",0L,"PROTOCOL_UPGRADE_REQUIRED",false))
             } else if (isConclusiveRejection(error)) database.uploadAttemptDao().delete(attempt.requestId)
+            val outboxBySeq = outboxDao.getUnconfirmed().associateBy { it.sequenceId }
+            var anyPending = false
             for (id in json.decodeFromString<List<Long>>(attempt.sequenceIdsJson)) {
-                outboxDao.updateStatusAndError(id,if(retryable) "PENDING" else "FAILED",1,message)
+                val nextRetry = ((outboxBySeq[id]?.retryCount ?: 0).toLong() + 1).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                val canRetry = retryable && nextRetry < MAX_RETRY_COUNT
+                if (canRetry) anyPending = true
+                outboxDao.updateStatusAndError(id, if (canRetry) "PENDING" else "FAILED", nextRetry, message)
             }
+            anyPending
+        }.let { anyPending ->
+            return OutboxSyncResult(0,1,listOf(message),anyPending && (error !is RestException || error.statusCode != 401))
         }
-        return OutboxSyncResult(0,1,listOf(message),retryable && (error !is RestException || error.statusCode != 401))
     }
 
     companion object {
         internal const val MAX_MUTATIONS_PER_PASS = 200
+        internal const val MAX_RETRY_COUNT = 10
         private val LEGACY_BUSINESS_TYPES = setOf("CUSTOMER", "TRACTOR", "WORK_ENTRY", "PAYMENT", "EXPENSE")
     }
 }

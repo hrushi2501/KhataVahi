@@ -172,7 +172,7 @@ class LedgerShareFormatterTest {
         assertNotNull(intent)
         assertEquals(Intent.ACTION_CHOOSER, intent.action)
 
-        val targetIntent = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+        val targetIntent = androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
         assertNotNull(targetIntent)
         assertEquals(Intent.ACTION_SEND, targetIntent?.action)
         assertEquals("text/plain", targetIntent?.type)

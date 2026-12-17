@@ -3,7 +3,6 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background"
     android:fillViewport="true">
 
     <LinearLayout
@@ -39,7 +38,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="@dimen/min_touch_target"
-                android:inputType="none"
+                android:hint="@string/select_customer"
                 android:textColor="@color/text_primary"
                 android:textSize="@dimen/text_size_body" />
 
@@ -63,6 +62,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="@dimen/min_touch_target"
+                android:hint="@string/label_link_work_optional"
                 android:inputType="none"
                 android:textColor="@color/text_primary"
                 android:textSize="@dimen/text_size_body" />
@@ -112,6 +112,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="@dimen/min_touch_target"
+                android:hint="@string/label_payment_method"
                 android:inputType="none"
                 android:textColor="@color/text_primary"
                 android:textSize="@dimen/text_size_body" />

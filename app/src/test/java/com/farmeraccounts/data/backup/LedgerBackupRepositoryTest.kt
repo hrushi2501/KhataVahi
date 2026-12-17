@@ -66,6 +66,14 @@ class LedgerBackupRepositoryTest {
         assertEquals(100000L,target.farmDao().event("payment")!!.amountPaise)
     }
 
+    @Test fun `restore succeeds when backup contains legacy expense without expense_details`() = runBlocking {
+        source.expenseDao().insert(ExpenseEntity(id="legacy-exp", category="DIESEL", amountPaise=50000L, expenseDate=1L))
+        LedgerBackupRepository(context, source).export(uri, pass())
+        LedgerBackupRepository(context, target).restore(uri, pass())
+        assertEquals(50000L, target.expenseDao().getById("legacy-exp")!!.amountPaise)
+        assertNull(target.farmDao().details("legacy-exp"))
+    }
+
     @Test fun `wrong password and tampering leave existing ledger unchanged`() = runBlocking {
         source.customerDao().insert(CustomerEntity(id="exported",name="Farmer"))
         LedgerBackupRepository(context,source).export(uri,pass())

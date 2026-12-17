@@ -1,6 +1,5 @@
 package com.farmeraccounts.presentation.customers
 
-import com.farmeraccounts.core.util.DisplayLanguage
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -45,7 +44,7 @@ class CustomerLedgerAdapter(private val onEntryActions: (LedgerEntry, View) -> U
             binding.tvEntryDescription.text = item.description
 
             if (!item.notes.isNullOrBlank()) {
-                binding.tvEntryNotes.text = DisplayLanguage.text("નોંધ: ${item.notes}", "Note: ${item.notes}")
+                binding.tvEntryNotes.text = context.getString(R.string.note_prefix_format, item.notes)
                 binding.tvEntryNotes.visibility = View.VISIBLE
             } else {
                 binding.tvEntryNotes.visibility = View.GONE
@@ -53,15 +52,15 @@ class CustomerLedgerAdapter(private val onEntryActions: (LedgerEntry, View) -> U
 
             when (item) {
                 is LedgerEntry.Work -> {
-                    val amountStr = FinancialFormatters.formatPaiseToRupees(item.amountPaise)
-                    binding.tvEntryAmount.text = DisplayLanguage.text("+$amountStr (બાકી)", "+$amountStr (Work)")
+                    val amountStr = FinancialFormatters.formatPaiseForLanguage(item.amountPaise)
+                    binding.tvEntryAmount.text = context.getString(R.string.ledger_work_amount_format, amountStr)
                     binding.tvEntryAmount.setTextColor(
                         ContextCompat.getColor(context, R.color.text_primary)
                     )
                 }
                 is LedgerEntry.PaymentReceived -> {
-                    val amountStr = FinancialFormatters.formatPaiseToRupees(item.amountPaise)
-                    binding.tvEntryAmount.text = DisplayLanguage.text("-$amountStr (જમા)", "-$amountStr (Paid)")
+                    val amountStr = FinancialFormatters.formatPaiseForLanguage(item.amountPaise)
+                    binding.tvEntryAmount.text = context.getString(R.string.ledger_paid_amount_format, amountStr)
                     binding.tvEntryAmount.setTextColor(
                         ContextCompat.getColor(context, R.color.primary)
                     )
@@ -69,12 +68,17 @@ class CustomerLedgerAdapter(private val onEntryActions: (LedgerEntry, View) -> U
             }
 
             val runningBal = item.runningBalancePaise
-            val balText = if (runningBal >= 0) {
-                "${context.getString(R.string.running_balance_prefix)}${FinancialFormatters.formatPaiseToRupees(runningBal)} (${context.getString(R.string.status_due)})"
-            } else {
-                "${context.getString(R.string.running_balance_prefix)}${FinancialFormatters.formatPaiseToRupees(-runningBal)} (${context.getString(R.string.status_advance)})"
-            }
-            binding.tvRunningBalance.text = balText
+            val formattedBalance = FinancialFormatters.formatPaiseForLanguage(
+                if (runningBal >= 0) runningBal else -runningBal
+            )
+            val statusLabel = context.getString(
+                if (runningBal >= 0) R.string.status_due else R.string.status_advance
+            )
+            binding.tvRunningBalance.text = context.getString(
+                R.string.running_balance_format,
+                formattedBalance,
+                statusLabel
+            )
         }
     }
 

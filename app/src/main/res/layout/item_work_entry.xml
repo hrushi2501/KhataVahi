@@ -59,7 +59,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:textColor="@color/text_secondary"
-            android:textSize="@dimen/text_size_caption" />
+            android:textSize="@dimen/text_size_secondary" />
 
         <TextView
             android:id="@+id/tvNotes"
@@ -67,7 +67,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:textColor="@color/text_secondary"
-            android:textSize="@dimen/text_size_caption"
+            android:textSize="@dimen/text_size_secondary"
             android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton

@@ -2,6 +2,7 @@ package com.farmeraccounts.presentation.customers
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.farmeraccounts.data.local.db.dao.LedgerReadDao
 import com.farmeraccounts.domain.model.Customer
 import com.farmeraccounts.domain.model.CustomerBalance
 import com.farmeraccounts.domain.repository.CustomerRepository
@@ -35,7 +36,8 @@ data class CustomerListUiState(
 class CustomerListViewModel(
     private val customerRepository: CustomerRepository,
     private val calculateCustomerBalanceUseCase: CalculateCustomerBalanceUseCase,
-    private val ledgerChanges: kotlinx.coroutines.flow.Flow<Unit> = kotlinx.coroutines.flow.flowOf(Unit)
+    private val ledgerChanges: kotlinx.coroutines.flow.Flow<Unit> = kotlinx.coroutines.flow.flowOf(Unit),
+    private val ledgerReadDao: LedgerReadDao? = null
 ) : ViewModel() {
 
     private val searchQuery = MutableStateFlow("")
@@ -51,9 +53,25 @@ class CustomerListViewModel(
     ) { customerList, query, _ ->
         val filtered = com.farmeraccounts.core.util.CustomerMatching.search(customerList, query)
 
-        val items = filtered.map { customer ->
-            val balance = calculateCustomerBalanceUseCase(customer.id)
-            CustomerWithBalanceUiItem(customer, balance)
+        val items = if (ledgerReadDao != null) {
+            val aggregates = ledgerReadDao.customerAggregates().associateBy { it.customerId }
+            filtered.map { customer ->
+                val agg = aggregates[customer.id]
+                val workPaise = agg?.workPaise ?: 0L
+                val paidPaise = agg?.paidPaise ?: 0L
+                val balance = CustomerBalance(
+                    customerId = customer.id,
+                    totalWorkPaise = workPaise,
+                    totalPaidPaise = paidPaise,
+                    outstandingPaise = Math.subtractExact(workPaise, paidPaise)
+                )
+                CustomerWithBalanceUiItem(customer, balance)
+            }
+        } else {
+            filtered.map { customer ->
+                val balance = calculateCustomerBalanceUseCase(customer.id)
+                CustomerWithBalanceUiItem(customer, balance)
+            }
         }
 
         CustomerListUiState(

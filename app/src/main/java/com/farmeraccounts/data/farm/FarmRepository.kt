@@ -5,9 +5,12 @@ import com.farmeraccounts.data.local.db.AppDatabase
 import com.farmeraccounts.data.local.db.entity.AuditLogEntity
 import com.farmeraccounts.data.local.db.entity.ExpenseEntity
 import com.farmeraccounts.data.local.db.entity.OutboxEntity
+import com.farmeraccounts.data.remote.dto.toDto
 import com.farmeraccounts.data.repository.LocalActionRunner
+import com.farmeraccounts.data.repository.deletionSnapshot
 import com.farmeraccounts.data.repository.enqueueLedgerMutation
 import com.farmeraccounts.data.repository.recordAudit
+import com.farmeraccounts.data.repository.recordDeletion
 import com.farmeraccounts.domain.farm.*
 import com.farmeraccounts.domain.model.MutationContext
 import com.farmeraccounts.domain.model.PaymentMethod
@@ -15,7 +18,6 @@ import com.farmeraccounts.domain.validation.EntryValidation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.serialization.json.*
-import java.time.Instant
 import java.util.UUID
 
 data class FarmBillSnapshot(val bill: BillSummary, val farmCostPaise: Long, val farmPaidPaise: Long, val paidByAllocation: Map<String, Long>)
@@ -31,7 +33,13 @@ class FarmRepository(private val database: AppDatabase) {
     fun observeBills(): Flow<List<BillSummary>> = combine(
         database.expenseDao().getAllActiveFlow(), dao.observeDetails(), dao.observeEvents(), dao.observeAllocations()
     ) { expenses, _, _, _ ->
-        database.withTransaction { expenses.map { summary(it.id) } }
+        database.withTransaction {
+            val restoring = isHydrationRestoring()
+            expenses.mapNotNull { expense ->
+                if (restoring && !isBillReadyForUi(expense.id)) null
+                else summary(expense.id)
+            }
+        }
     }
 
     /** Cost, cash attribution and the bill are read from one committed Room snapshot. */
@@ -40,7 +48,9 @@ class FarmRepository(private val database: AppDatabase) {
         dao.observeAllocations(), dao.observePaymentAllocations()
     ) { _, _, _, _, _ ->
         database.withTransaction {
-            dao.activeExpenseIds().map { id ->
+            val restoring = isHydrationRestoring()
+            dao.activeExpenseIds().mapNotNull { id ->
+                if (restoring && !isBillReadyForUi(id)) return@mapNotNull null
                 val bill = summary(id)
                 val farmIds = bill.allocations.filter { it.purpose == ExpensePurpose.OWN_FARM.name }.map { it.id }.toSet()
                 val cost = bill.allocations.filter { it.id in farmIds }.fold(0L) { sum, line -> Math.addExact(sum,line.amountPaise) }
@@ -289,8 +299,65 @@ class FarmRepository(private val database: AppDatabase) {
         })
     }
 
+    suspend fun softDeleteBill(context: MutationContext, billId: String, reason: String) {
+        val deletionReason = EntryValidation.reason(reason)
+        val identity = buildJsonObject {
+            put("command", "SOFT_DELETE_BILL")
+            put("bill_id", billId)
+            put("reason", deletionReason)
+        }
+        runner.execute(context, identity) {
+            val expense = database.expenseDao().getById(billId)
+                ?: throw IllegalStateException("Bill is unavailable or already deleted")
+            val details = dao.details(billId)
+                ?: throw IllegalStateException("Bill details are unavailable")
+            if (details.costClass != CostClass.ROUTINE.name) {
+                throw IllegalStateException("Only routine bills can be deleted")
+            }
+            val activeEvents = dao.events(billId).filterNot { it.isDeleted }
+            if (activeEvents.isNotEmpty()) {
+                throw IllegalStateException("Bills with payments, reversals, or adjustments cannot be deleted")
+            }
+            val activePaymentAllocations = dao.paymentAllocations(billId).filterNot { it.isDeleted }
+            if (activePaymentAllocations.isNotEmpty()) {
+                throw IllegalStateException("Bills with payment allocations cannot be deleted")
+            }
+            val now = System.currentTimeMillis()
+            val snapshot = deletionSnapshot(expense)
+            val deletedExpense = expense.copy(
+                isDeleted = true,
+                updatedAt = now,
+                version = Math.addExact(expense.version, 1L)
+            )
+            database.expenseDao().update(deletedExpense)
+            database.recordDeletion("EXPENSE", billId, snapshot, deletionReason, now)
+            database.enqueueLedgerMutation(
+                OutboxEntity(entityType = "EXPENSE", entityId = billId, operationType = "SOFT_DELETE", createdAt = now),
+                context.actionId,
+                reason = deletionReason
+            )
+            val deletedDetails = details.copy(
+                isDeleted = true,
+                updatedAt = now,
+                version = Math.addExact(details.version, 1L)
+            )
+            dao.upsertDetails(deletedDetails)
+            enqueue("EXPENSE_DETAILS", deletedDetails.id, deletedDetails, context, now, "SOFT_DELETE", deletionReason)
+            for (allocation in dao.allocations(billId).filterNot { it.isDeleted }) {
+                val deletedAllocation = allocation.copy(
+                    isDeleted = true,
+                    updatedAt = now,
+                    version = Math.addExact(allocation.version, 1L)
+                )
+                dao.upsertAllocation(deletedAllocation)
+                enqueue("EXPENSE_ALLOCATION", deletedAllocation.id, deletedAllocation, context, now, "SOFT_DELETE", deletionReason)
+            }
+            JsonPrimitive(billId)
+        }
+    }
+
     suspend fun createField(context: MutationContext, field: FarmFieldEntity): String {
-        val identity = buildJsonObject { put("command", "CREATE_FIELD"); put("row", format.encodeToJsonElement(field)) }
+        val identity = buildJsonObject { put("command", "CREATE_FIELD"); put("row", format.encodeToJsonElement(field.toDto())) }
         return runner.execute(context, identity) {
             require(field.name.isNotBlank() && field.version == 1L && !field.isDeleted && !field.archived)
             EntryValidation.text(field.name, "Field name", EntryValidation.SHORT_TEXT_LIMIT)
@@ -302,7 +369,7 @@ class FarmRepository(private val database: AppDatabase) {
     }
 
     suspend fun createSeason(context: MutationContext, season: CropSeasonEntity): String {
-        val identity = buildJsonObject { put("command", "CREATE_SEASON"); put("row", format.encodeToJsonElement(season)) }
+        val identity = buildJsonObject { put("command", "CREATE_SEASON"); put("row", format.encodeToJsonElement(season.toDto())) }
         return runner.execute(context, identity) {
             require(season.name.isNotBlank() && season.crop.isNotBlank() && season.version == 1L && !season.isDeleted && !season.archived)
             EntryValidation.text(season.name, "Season name", EntryValidation.SHORT_TEXT_LIMIT)
@@ -323,6 +390,13 @@ class FarmRepository(private val database: AppDatabase) {
             // local legacy insertion that predates the farm flow.
             val legacyPending = database.outboxDao().getUnconfirmed().any {
                 it.entityType == "EXPENSE" && it.entityId == id && it.operationType == "INSERT"
+            }
+            if (!legacyPending && isHydrationRestoring()) {
+                return BillSummary(
+                    id, expense.amountPaise, expense.amountPaise, 0L, expense.amountPaise,
+                    expense.version, CostClass.ROUTINE.name, emptyList(), false,
+                    expense.expenseDate, expense.category, expense.notes
+                )
             }
             require(legacyPending) { "Bill details are still restoring" }
             val allocation = BillAllocation(LegacyFarmIds.forRole(id, "allocation"),
@@ -381,9 +455,42 @@ class FarmRepository(private val database: AppDatabase) {
         }
     }
 
+    private suspend fun isHydrationRestoring(): Boolean =
+        database.syncInboxDao().getAll().any { !it.applied } ||
+            database.syncCheckpointDao().getAll().any { it.state == "IN_PROGRESS" }
+
+    private suspend fun isBillReadyForUi(id: String): Boolean {
+        val expense = database.expenseDao().getById(id) ?: return false
+        val details = dao.details(id)
+        if (details == null) {
+            return database.outboxDao().getUnconfirmed().any {
+                it.entityType == "EXPENSE" && it.entityId == id && it.operationType == "INSERT"
+            }
+        }
+        val events = dao.events(id).filterNot { it.isDeleted }
+        var cost = expense.amountPaise
+        var paid = 0L
+        for (event in events) when (ExpenseEventType.valueOf(event.eventType)) {
+            ExpenseEventType.PAYMENT -> paid = Math.addExact(paid, event.amountPaise)
+            ExpenseEventType.PAYMENT_REVERSAL, ExpenseEventType.CASH_REFUND -> paid = Math.subtractExact(paid, event.amountPaise)
+            ExpenseEventType.BILL_CREDIT -> cost = Math.subtractExact(cost, event.amountPaise)
+            ExpenseEventType.BILL_DEBIT -> cost = Math.addExact(cost, event.amountPaise)
+            else -> Unit
+        }
+        if (paid < 0 || cost < paid) return false
+        val allocations = dao.allocations(id).filterNot { it.isDeleted || it.archived }
+        if (allocations.fold(0L) { sum, line -> Math.addExact(sum, line.amountPaise) } != cost) return false
+        val activeIds = allocations.map { it.id }.toSet()
+        val paidByAllocation = mutableMapOf<String, Long>()
+        for (line in dao.paymentAllocations(id).filter { !it.isDeleted && it.allocationId in activeIds }) {
+            paidByAllocation[line.allocationId] = Math.addExact(paidByAllocation[line.allocationId] ?: 0L, line.amountPaise)
+        }
+        return allocations.all { (paidByAllocation[it.id] ?: 0L) in 0..it.amountPaise }
+    }
+
     private suspend fun paidVector(id: String): Map<String, Long> {
         val totals = mutableMapOf<String, Long>()
-        for (row in dao.paymentAllocations(id)) totals[row.allocationId] = Math.addExact(totals[row.allocationId] ?: 0L, row.amountPaise)
+        for (row in dao.paymentAllocations(id).filterNot { it.isDeleted }) totals[row.allocationId] = Math.addExact(totals[row.allocationId] ?: 0L, row.amountPaise)
         return totals
     }
 
@@ -416,14 +523,15 @@ class FarmRepository(private val database: AppDatabase) {
         database.enqueueLedgerMutation(OutboxEntity(entityType = "EXPENSE", entityId = id, operationType = "UPDATE", createdAt = updated.updatedAt), context.actionId, reason = reason)
     }
     private suspend fun audit(id: String, action: String, details: String, now: Long) = database.recordAudit(AuditLogEntity(UUID.randomUUID().toString(), "EXPENSE", id, action, details, now))
-    private suspend inline fun <reified T> enqueue(type: String, id: String, entity: T, context: MutationContext, now: Long, operation: String = "INSERT", reason: String? = null) {
-        val local = format.encodeToJsonElement(entity).jsonObject
-        val wire = buildJsonObject {
-            for ((key, value) in local) {
-                val column = key.replace(Regex("([a-z])([A-Z])"), "$1_$2").lowercase()
-                if (column in listOf("created_at", "updated_at", "start_date", "end_date", "event_date") && value != JsonNull) put(column, Instant.ofEpochMilli(value.jsonPrimitive.long).toString())
-                else put(column, value)
-            }
+    private suspend fun enqueue(type: String, id: String, entity: Any, context: MutationContext, now: Long, operation: String = "INSERT", reason: String? = null) {
+        val wire = when (entity) {
+            is FarmFieldEntity -> format.encodeToJsonElement(entity.toDto()).jsonObject
+            is CropSeasonEntity -> format.encodeToJsonElement(entity.toDto()).jsonObject
+            is ExpenseDetailsEntity -> format.encodeToJsonElement(entity.toDto()).jsonObject
+            is ExpenseAllocationEntity -> format.encodeToJsonElement(entity.toDto()).jsonObject
+            is ExpenseEventEntity -> format.encodeToJsonElement(entity.toDto()).jsonObject
+            is ExpensePaymentAllocationEntity -> format.encodeToJsonElement(entity.toDto()).jsonObject
+            else -> error("Unsupported farm entity: $type")
         }
         database.enqueueLedgerMutation(OutboxEntity(entityType = type, entityId = id, operationType = operation, createdAt = now), context.actionId, wire, reason)
     }

@@ -43,7 +43,8 @@ class ViewModelFactory(
                 CustomerListViewModel(
                     container.customerRepository,
                     container.calculateCustomerBalanceUseCase,
-                    container.database.ledgerInvalidations()
+                    container.database.ledgerInvalidations(),
+                    container.database.ledgerReadDao()
                 ) as T
             }
             modelClass.isAssignableFrom(AddEditCustomerViewModel::class.java) -> {

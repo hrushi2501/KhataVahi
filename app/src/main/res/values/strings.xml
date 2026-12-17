@@ -22,15 +22,12 @@
     <string name="btn_save_work">કામ સાચવો</string>
     <string name="btn_share_hisab">હિસાબ વોટ્સએપ પર મોકલો</string>
     <string name="btn_sign_in">પ્રવેશ કરો</string>
-    <string name="btn_sign_up">માલિક ખાતું બનાવો</string>
-    <string name="btn_sync_now">હમણાં સિંક કરો</string>
     <string name="card_balance_note">ગ્રાહકો પાસેથી લેવાના કુલ નાણાં</string>
     <string name="dashboard_subtitle">તમારી ખેતી અને હિસાબ ખાતાવહી</string>
     <string name="empty_customers">કોઈ ગ્રાહક મળ્યા નથી</string>
     <string name="empty_expenses">કોઈ ખર્ચ નોંધાયેલ નથી</string>
     <string name="empty_ledger">આ ગ્રાહક માટે હજુ કોઈ લેવડ-દેવડ નથી</string>
     <string name="empty_work">કોઈ કામ નોંધાયેલ નથી</string>
-    <string name="general_payment_note">સામાન્ય ખાતા જમા રકમ</string>
     <string name="greeting_farmer">નમસ્તે ખેડૂત મિત્ર</string>
     <string name="label_amount">ચુકવેલ રકમ *</string>
     <string name="label_email">ઈમેલ *</string>
@@ -57,7 +54,6 @@
     <string name="ledger_work_label">કુલ કામ</string>
     <string name="metric_advances">ગ્રાહક એડવાન્સ</string>
     <string name="metric_expenses">કુલ ખર્ચ</string>
-    <string name="metric_net_cash">ચોખ્ખી રોકડ</string>
     <string name="metric_outstanding">બાકી રકમ</string>
     <string name="metric_payments_received">કુલ મળ્યા</string>
     <string name="metric_work_revenue">કુલ કામ આવક</string>
@@ -70,9 +66,7 @@
     <string name="optional_tractor">સંબંધિત ટ્રેક્ટર</string>
     <string name="quick_actions_title">ઝડપી કામગીરી</string>
     <string name="recent_activity_title">તાજેતરની પ્રવૃત્તિ</string>
-    <string name="running_balance_prefix">બાકી:</string>
-    <string name="search_customer_hint">નામ, ઉપનામ, ગામ અથવા ફોનથી શોધો...</string>
-    <string name="security_notice">ખાનગી અને સુરક્ષિત સ્થાનિક ખાતા</string>
+    <string name="search_customer_hint">નામ, ઉપનામ, ગામ અથવા ફોનથી શોધો…</string>
     <string name="select_customer">ગ્રાહક પસંદ કરો *</string>
     <string name="select_date">કામની તારીખ</string>
     <string name="select_expense_category">ખર્ચનો પ્રકાર *</string>
@@ -84,15 +78,9 @@
     <string name="settings_sync_header">એકાઉન્ટ અને બેકઅપ</string>
     <string name="status_advance">એડવાન્સ જમા</string>
     <string name="status_due">બાકી રકમ</string>
-    <string name="status_offline_ready">ઓફલાઇન ઉપયોગ માટે તૈયાર</string>
     <string name="status_settled">ખાતું સરભર</string>
     <string name="storage_type_label">સંગ્રહ પ્રકાર</string>
     <string name="storage_type_val">ઓફલાઇન ડેટાબેઝ</string>
-    <string name="sync_idle_format">ઓટો સિંક સક્રિય · છેલ્લું સિંક: %1$s · બાકી: %2$d</string>
-    <string name="sync_in_progress">ઓટો સિંક ચાલુ છે...</string>
-    <string name="sync_status_label">સિંક સ્થિતિ</string>
-    <string name="sync_success">સિંક સફળતાપૂર્વક પૂર્ણ થયું</string>
-    <string name="auto_sync_active_note">સ્વચાલિત સિંક બેકગ્રાઉન્ડમાં ચાલુ છે (Auto-sync runs in background)</string>
     <string name="theme_dark_status">ડાર્ક મોડ સક્રિય છે</string>
     <string name="theme_light_status">લાઈટ મોડ સક્રિય છે — દિવસના ઉપયોગ માટે શ્રેષ્ઠ</string>
     <string name="theme_toggle_title">ડાર્ક મોડ</string>
@@ -105,7 +93,6 @@
     <string name="title_edit_customer">ગ્રાહક વિગતમાં ફેરફાર</string>
     <string name="title_expenses">ખર્ચ ખાતાવહી</string>
     <string name="title_home">મુખ્ય પાનું</string>
-    <string name="title_payment_history">ચુકવણી ઇતિહાસ</string>
     <string name="title_settings">સેટિંગ્સ</string>
     <string name="title_work">કામ ખાતાવહી</string>
     <string name="title_work_list">બધા કામની યાદી</string>
@@ -116,9 +103,6 @@
     <string name="auth_failed">લૉગિન થઈ શક્યું નથી. ફરી પ્રયત્ન કરો.</string>
     <string name="account_owner_format">સક્રિય માલિક: %1$s</string>
     <string name="account_offline_owner_format">ઓફલાઇન માલિક: %1$s</string>
-    <string name="sync_ready_format">ઓટો સિંક સક્રિય · બાકી: %1$d</string>
-    <string name="sync_offline_format">ઓટો સિંક (ઓફલાઇન) · બાકી: %1$d</string>
-    <string name="sync_error_format">ઓટો સિંક (ફરી પ્રયાસ થશે) · બાકી: %1$d</string>
     <string name="backup_saved_phone">ફોનમાં સાચવેલ છે</string>
     <string name="backup_pending">ફોનમાં સાચવેલ છે · ઓનલાઇન નકલ બાકી છે</string>
     <string name="backup_saved_online">ફોનમાં અને ઓનલાઇન સાચવેલ છે</string>
@@ -145,7 +129,6 @@
     <string name="customer_load_failed">ગ્રાહકની વિગતો ખોલી શકાઈ નથી. ફરી પ્રયત્ન કરો.</string>
     <string name="customer_loading">ગ્રાહકની વિગતો ખોલી રહ્યા છીએ…</string>
     <string name="backup_attention">ફોનમાં સાચવેલ છે · બેકઅપ તપાસવો જરૂરી છે</string>
-    <string name="backup_attention_details">તમારી નોંધો આ ફોનમાં સુરક્ષિત છે. ઓનલાઇન સાચવતાં પહેલાં કેટલીક નોંધો તપાસવી જરૂરી છે.</string>
     <string name="duplicate_customer_title">આ ગ્રાહક પહેલેથી હોઈ શકે છે</string>
     <string name="duplicate_customer_message">સમાન ગ્રાહક મળ્યો છે. અલગ ખાતું સાચવતા પહેલા તપાસો.\n\n%1$s</string>
     <string name="duplicate_customer_edit_message">સમાન ગ્રાહક મળ્યો છે. ફેરફાર સાચવતા પહેલા તપાસો.\n\n%1$s</string>
@@ -187,7 +170,6 @@
     <string name="references_failed">વિકલ્પો ખોલી શકાયા નથી. ફરી પ્રયાસ કરો.</string>
     <string name="reference_changed">આ પસંદગી હવે ઉપલબ્ધ નથી. ફરી પસંદ કરો.</string>
     <string name="retry_choices">વિકલ્પો ફરી ખોલો</string>
-    <string name="draft_preserved">મુસદ્દો આ ફોનમાં રાખ્યો છે</string>
     <string name="independent_backup">અલગ સુરક્ષિત નકલ</string>
     <string name="export_backup">સુરક્ષિત નકલ સાચવો</string>
     <string name="restore_backup">સુરક્ષિત નકલ પાછી લાવો</string>
@@ -217,7 +199,7 @@
     <string name="farm_paid_status">ચૂકવણીની સ્થિતિ</string>
     <string name="farm_paid_now">હમણાં ચૂકવેલ (₹)</string>
     <string name="farm_payment_method">ચૂકવણી રીત</string>
-    <string name="farm_bill_date">બિલ તારીખ (yyyy-MM-dd)</string>
+    <string name="farm_bill_date">બિલ તારીખ (વર્ષ-મહિનો-દિવસ)</string>
     <string name="farm_optional_tractor">ટ્રેક્ટર (વૈકલ્પિક)</string>
     <string name="farm_optional_field">ખેતર (વૈકલ્પિક)</string>
     <string name="farm_supplier">વિક્રેતા (વૈકલ્પિક)</string>
@@ -225,9 +207,22 @@
     <string name="farm_notes">નોંધ (વૈકલ્પિક)</string>
     <string name="farm_save_bill">બિલ સાચવો</string>
     <string name="farm_payment_amount">ચૂકવણી (₹)</string>
-    <string name="farm_payment_date">ચૂકવણી તારીખ (yyyy-MM-dd)</string>
+    <string name="farm_payment_date">ચૂકવણી તારીખ (વર્ષ-મહિનો-દિવસ)</string>
     <string name="farm_record_payment">બિલની ચૂકવણી નોંધો</string>
     <string name="farm_payable">બાકી રકમ</string>
     <string name="farm_adjust_bill">બિલ સુધારો</string>
     <string name="farm_review_legacy">જૂનો હેતુ તપાસો</string>
+    <string name="home_mode_label">હિસાબ પસંદ કરો</string>
+    <string name="customer_father_format">પિતા: %1$s</string>
+    <string name="customer_village_format">ગામ: %1$s</string>
+    <string name="no_village_info">ગામ નોંધાયેલ નથી</string>
+    <string name="note_prefix_format">નોંધ: %1$s</string>
+    <string name="ledger_work_amount_format">+%1$s (બાકી)</string>
+    <string name="ledger_paid_amount_format">-%1$s (જમા)</string>
+    <string name="running_balance_format">બાકી: %1$s (%2$s)</string>
+    <string name="work_details_format">%1$s • %2$s %3$s @ %4$s</string>
+    <string name="work_tractor_date_format">%1$s • %2$s</string>
+    <string name="recent_activity_subtitle_format">%1$s • %2$s</string>
+    <string name="amount_positive_format">+%1$s</string>
+    <string name="amount_negative_format">-%1$s</string>
 </resources>

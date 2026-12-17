@@ -7,7 +7,6 @@ import com.farmeraccounts.data.farm.*
 import com.farmeraccounts.data.local.db.AppDatabase
 import com.farmeraccounts.data.local.db.entity.*
 import com.farmeraccounts.data.remote.dto.*
-import com.farmeraccounts.data.remote.mapper.TimestampIsoConverter
 import com.farmeraccounts.data.remote.mapper.toEntity
 import com.farmeraccounts.data.remote.mapper.toDto
 import com.farmeraccounts.domain.model.*
@@ -25,7 +24,7 @@ internal class VersionedHydrationManager(
     private val fetchOverride: (suspend (JsonObject) -> String)? = null
 ) {
     private val authorization = OwnerAuthPreferences(context)
-    private val json = Json { encodeDefaults = true }
+    private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
     private val generation = "ledger-v2-20261116"
 
     suspend fun hydrate(ownerId: String): HydrationResult {
@@ -80,16 +79,37 @@ internal class VersionedHydrationManager(
         // Do not let earlier quarantined groups starve unrelated groups in later pages.
         // Quarantined groups are retried explicitly after an update or repair.
         val blockedIds = database.conflictDao().getAll().filter { it.ownerId == ownerId && !it.resolved }
-        val pendingGroups = database.syncInboxDao().getAll().filter { it.ownerId == ownerId && !it.applied }
+        val pendingGroups = database.syncInboxDao().pending(ownerId)
         val eligibleGroups = pendingGroups.filter { inbox ->
             blockedIds.none { it.entityType == "GROUP" && it.entityId == inbox.id } &&
                 runCatching {
-                    val ids = json.parseToJsonElement(inbox.payloadJson).jsonObject.getValue("records").jsonArray
-                        .map { it.jsonObject.getValue("payload").jsonObject.getValue("id").jsonPrimitive.content }.toSet()
+                    val records = json.parseToJsonElement(inbox.payloadJson).jsonObject.getValue("records").jsonArray
+                    val ids = records.flatMap { record ->
+                        val payload = record.jsonObject.getValue("payload").jsonObject
+                        buildList {
+                            payload["id"]?.jsonPrimitive?.contentOrNull?.let(::add)
+                            for (fk in parentFkColumns) {
+                                payload[fk]?.jsonPrimitive?.contentOrNull?.let(::add)
+                            }
+                        }
+                    }.toSet()
                     blockedIds.none { it.entityType != "GROUP" && it.entityId in ids }
                 }.getOrDefault(true)
         }
+        val runtimeBlockedIds = blockedIds.filter { it.entityType != "GROUP" }.map { it.entityId }.toMutableSet()
         for (inbox in eligibleGroups.take(100)) {
+            val inboxEntityIds = runCatching {
+                json.parseToJsonElement(inbox.payloadJson).jsonObject.getValue("records").jsonArray.flatMap { record ->
+                    val payload = record.jsonObject.getValue("payload").jsonObject
+                    buildList {
+                        payload["id"]?.jsonPrimitive?.contentOrNull?.let(::add)
+                        for (fk in parentFkColumns) {
+                            payload[fk]?.jsonPrimitive?.contentOrNull?.let(::add)
+                        }
+                    }
+                }.toSet()
+            }.getOrDefault(emptySet())
+            if (inboxEntityIds.any { it in runtimeBlockedIds }) continue
             try {
                 database.withTransaction {
                     val records = json.parseToJsonElement(inbox.payloadJson).jsonObject.getValue("records").jsonArray.map { it.jsonObject }
@@ -109,7 +129,9 @@ internal class VersionedHydrationManager(
                             val conflictId = "$ownerId:$type:$id"
                             database.conflictDao().set(ConflictEntity(conflictId,ownerId,type,id,local.toString(),payload.toString(),version,
                                 if (deleted) "REMOTE_DELETED_CONFLICT" else "CONCURRENT_CHANGE",false))
-                            if (deleted) database.outboxDao().failForEntity(type,id,"REMOTE_DELETED_CONFLICT") else blocked=true
+                            if (deleted) database.outboxDao().failForEntity(type,id,"REMOTE_DELETED_CONFLICT")
+                            blocked = true
+                            runtimeBlockedIds += id
                         }
                     }
                     // A tombstone invalidates only its own projection, even when another
@@ -157,7 +179,13 @@ internal class VersionedHydrationManager(
         }
         val unresolved = database.conflictDao().getAll().filter { it.ownerId == ownerId && !it.resolved }
         val remaining = database.syncInboxDao().pendingCount(ownerId)
-        val state = when { remaining > 0 || unresolved.isNotEmpty() -> "REQUIRES_REVIEW"; !complete -> "IN_PROGRESS"; else -> "COMPLETE" }
+        val hasMorePages = !complete || eligibleGroups.size > 100
+        val pendingConflictCount = unresolved.size
+        val state = when {
+            unresolved.isNotEmpty() -> "REQUIRES_REVIEW"
+            hasMorePages -> "IN_PROGRESS"
+            else -> "COMPLETE"
+        }
         database.withTransaction {
             val all = database.syncInboxDao().getAll().filter { it.ownerId == ownerId }
             val firstPending = all.filter { !it.applied }.minOfOrNull { it.sequenceId } ?: Long.MAX_VALUE
@@ -167,7 +195,7 @@ internal class VersionedHydrationManager(
                 completedAt=if(state=="COMPLETE") System.currentTimeMillis() else checkpoint.completedAt))
         }
         return HydrationResult(groups.sumOf { it.getValue("records").jsonArray.size },applied,
-            maxOf(unresolved.size,if(remaining>0) 1 else 0),next,!complete || eligibleGroups.size > 100,unresolved.map { it.entityId })
+            pendingConflictCount,next,hasMorePages,unresolved.map { it.entityId })
     }
 
     private suspend fun reconcileSeeds(records: List<JsonObject>) {
@@ -201,7 +229,8 @@ internal class VersionedHydrationManager(
                 database.tractorDao().upsert(json.decodeFromJsonElement<TractorDto>(payload).toEntity())
             }
             "work_entries" -> {
-                check(payload["work_type"]?.jsonPrimitive?.content in WorkType.entries.map { it.name }) { "Unknown work type" }
+                val workType = payload["work_type"]?.jsonPrimitive?.contentOrNull
+                check(!workType.isNullOrBlank() && workType.length <= 120) { "Invalid work type" }
                 check(payload["quantity_unit"]?.jsonPrimitive?.content in QuantityUnit.entries.map { it.name }) { "Unknown quantity unit" }
                 database.workEntryDao().upsert(json.decodeFromJsonElement<WorkEntryDto>(payload).toEntity())
             }
@@ -227,20 +256,15 @@ internal class VersionedHydrationManager(
                 check(old == null || old == row) { "Canonical history changed" }
                 if(old==null) database.canonicalEventDao().insert(row)
             }
-            "farm_fields" -> database.farmDao().upsertField(json.decodeFromJsonElement<FarmFieldEntity>(localFarmJson(payload)))
-            "crop_seasons" -> database.farmDao().upsertSeason(json.decodeFromJsonElement<CropSeasonEntity>(localFarmJson(payload)))
-            "expense_details" -> database.farmDao().upsertDetails(json.decodeFromJsonElement<ExpenseDetailsEntity>(localFarmJson(payload)))
-            "expense_allocations" -> database.farmDao().upsertAllocation(json.decodeFromJsonElement<ExpenseAllocationEntity>(localFarmJson(payload)))
-            "expense_events" -> database.farmDao().upsertEvent(json.decodeFromJsonElement<ExpenseEventEntity>(localFarmJson(payload)))
-            "expense_payment_allocations" -> database.farmDao().upsertPaymentAllocation(json.decodeFromJsonElement<ExpensePaymentAllocationEntity>(localFarmJson(payload)))
+            "farm_fields" -> database.farmDao().upsertField(json.decodeFromJsonElement<FarmFieldDto>(payload).toEntity())
+            "crop_seasons" -> database.farmDao().upsertSeason(json.decodeFromJsonElement<CropSeasonDto>(payload).toEntity())
+            "expense_details" -> database.farmDao().upsertDetails(json.decodeFromJsonElement<ExpenseDetailsDto>(payload).toEntity())
+            "expense_allocations" -> database.farmDao().upsertAllocation(json.decodeFromJsonElement<ExpenseAllocationDto>(payload).toEntity())
+            "expense_events" -> database.farmDao().upsertEvent(json.decodeFromJsonElement<ExpenseEventDto>(payload).toEntity())
+            "expense_payment_allocations" -> database.farmDao().upsertPaymentAllocation(json.decodeFromJsonElement<ExpensePaymentAllocationDto>(payload).toEntity())
             else -> error("Unsupported remote table")
         }
     }
-
-    private fun localFarmJson(payload: JsonObject): JsonObject = JsonObject(payload.filterKeys { it != "owner_id" }.map { (key,value) ->
-        val camel = key.split('_').mapIndexed { index, part -> if(index==0) part else part.replaceFirstChar(Char::uppercaseChar) }.joinToString("")
-        camel to if(key in dateColumns && value != JsonNull) JsonPrimitive(TimestampIsoConverter.toEpochMillis(value.jsonPrimitive.content)) else value
-    }.toMap())
 
     private suspend fun localPayload(table: String,id: String,owner: String): JsonElement = when(table) {
         "customers" -> database.customerDao().getByIdIncludeDeleted(id)?.let { json.encodeToJsonElement(it.toDto(owner)) }
@@ -259,5 +283,5 @@ internal class VersionedHydrationManager(
         else->error("Unsupported remote table")
     }
     private val historyTables=setOf("audit_logs","deleted_logs","mutation_events")
-    private val dateColumns=setOf("created_at","updated_at","start_date","end_date","event_date")
+    private val parentFkColumns=listOf("customer_id","tractor_id","work_entry_id","field_id","season_id","expense_id","event_id","allocation_id","referenced_event_id")
 }

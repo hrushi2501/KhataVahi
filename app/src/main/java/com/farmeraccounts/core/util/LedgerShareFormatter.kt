@@ -3,8 +3,9 @@ package com.farmeraccounts.core.util
 import android.content.Intent
 import com.farmeraccounts.domain.model.CustomerLedger
 import com.farmeraccounts.domain.model.LedgerEntry
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
@@ -12,7 +13,10 @@ import java.util.Locale
  */
 object LedgerShareFormatter {
 
-    private val dateFormat = SimpleDateFormat("dd/MM/yyyy", Locale.US)
+    private val dateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US)
+
+    private fun formatDate(epochMillis: Long): String =
+        Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).toLocalDate().format(dateFormatter)
 
     fun formatLedgerForSharing(ledger: CustomerLedger): String {
         val sb = StringBuilder()
@@ -32,7 +36,7 @@ object LedgerShareFormatter {
         if (!customer.phone.isNullOrBlank()) {
             sb.appendLine("   ${DisplayLanguage.text("મોબાઈલ", "Phone")}: ${customer.phone}")
         }
-        sb.appendLine("📅 ${DisplayLanguage.text("તારીખ", "Date")}: ${dateFormat.format(Date())}")
+        sb.appendLine("📅 ${DisplayLanguage.text("તારીખ", "Date")}: ${formatDate(System.currentTimeMillis())}")
         sb.appendLine("───────────────────────────")
 
         sb.appendLine("${DisplayLanguage.text("કુલ કામ", "Total work")}: ${FinancialFormatters.formatPaiseForLanguage(balance.totalWorkPaise)}")
@@ -56,7 +60,7 @@ object LedgerShareFormatter {
             sb.appendLine("───────────────────────────")
             sb.appendLine(DisplayLanguage.text("📝 *લેવડ-દેવડ વિગત:*", "📝 *Transactions:*"))
             ledger.entries.takeLast(10).forEachIndexed { index, entry ->
-                val dateStr = dateFormat.format(Date(entry.date))
+                val dateStr = formatDate(entry.date)
                 when (entry) {
                     is LedgerEntry.Work -> {
                         val amtStr = FinancialFormatters.formatPaiseForLanguage(entry.amountPaise)

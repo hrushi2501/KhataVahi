@@ -14,10 +14,11 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.appcompat.app.AlertDialog
 import com.farmeraccounts.FarmerAccountsApp
 import com.farmeraccounts.R
 import com.farmeraccounts.core.util.DisplayLanguage.text
-import com.farmeraccounts.core.util.FinancialFormatters.formatPaiseToRupees
+import com.farmeraccounts.core.util.FinancialFormatters.formatPaiseForLanguage
 import com.farmeraccounts.data.farm.*
 import com.farmeraccounts.databinding.FragmentFarmBinding
 import com.farmeraccounts.databinding.ItemFarmBillBinding
@@ -39,6 +40,7 @@ class FarmFragment : Fragment() {
     private val selectedSeason = MutableStateFlow<String?>(null)
     private var seasons: List<CropSeasonEntity> = emptyList()
     private var seasonAdapterInitialized = false
+    private var activeDialog: AlertDialog? = null
     private var binding: FragmentFarmBinding? = null
     private val db get() = (requireActivity().application as FarmerAccountsApp).container.database
     private val repo get() = FarmRepository(db)
@@ -98,12 +100,13 @@ class FarmFragment : Fragment() {
                         seasonAdapterInitialized = true
                     }
                     adapter.items=screen.bills
-                    binding?.tvFarmSummary?.text=text("ખેતર ખર્ચ", "Farm cost")+": ${formatPaiseToRupees(screen.total)}\n"+
-                        text("ચૂકવેલ", "Paid")+": ${formatPaiseToRupees(screen.paid)}\n"+
-                        text("બાકી", "Payable")+": ${formatPaiseToRupees(screen.due)}\n"+
-                        text("નિયમિત ખર્ચ", "Routine cost")+": ${formatPaiseToRupees(screen.routine)}\n"+
-                        text("સુધારણા ખરીદી", "Improvement purchases")+": ${formatPaiseToRupees(screen.improvement)}\n"+
-                        text("સીઝન વગરનો ખર્ચ", "Unassigned farm overhead")+": ${formatPaiseToRupees(screen.overhead)}"
+                    val summaryText = text("ખેતર ખર્ચ", "Farm cost")+": ${formatPaiseForLanguage(screen.total)}\n"+
+                        text("ચૂકવેલ", "Paid")+": ${formatPaiseForLanguage(screen.paid)}\n"+
+                        text("બાકી", "Payable")+": ${formatPaiseForLanguage(screen.due)}\n"+
+                        text("નિયમિત ખર્ચ", "Routine cost")+": ${formatPaiseForLanguage(screen.routine)}\n"+
+                        text("સુધારણા ખરીદી", "Improvement purchases")+": ${formatPaiseForLanguage(screen.improvement)}\n"+
+                        text("સીઝન વગરનો ખર્ચ", "Unassigned farm overhead")+": ${formatPaiseForLanguage(screen.overhead)}"
+                    binding?.tvFarmSummary?.text = summaryText
                     binding?.tvFarmLoadState?.visibility=if(screen.bills.isEmpty()) View.VISIBLE else View.GONE
                     if(screen.bills.isEmpty()) binding?.tvFarmLoadState?.text=text("હજી કોઈ ખેતર બિલ નથી", "No farm bills yet")
                 }
@@ -123,22 +126,40 @@ class FarmFragment : Fragment() {
         val box=LinearLayout(requireContext()).apply { orientation=LinearLayout.VERTICAL; setPadding(24,8,24,8); addView(input); if(season)addView(crop) }
         val action=MutationContext(UUID.randomUUID().toString())
         val id=UUID.randomUUID().toString()
-        MaterialAlertDialogBuilder(requireContext()).setTitle(if(season) R.string.farm_add_season else R.string.farm_add_field).setView(box)
-            .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok) { _,_ ->
+        activeDialog?.dismiss()
+        val dialog = MaterialAlertDialogBuilder(requireContext()).setTitle(if(season) R.string.farm_add_season else R.string.farm_add_field).setView(box)
+            .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok, null).create()
+        dialog.setOnDismissListener { if (activeDialog === dialog) activeDialog = null }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val name=input.text.toString().trim(); val cropName=crop.text.toString().trim()
+                if (name.isBlank()) {
+                    input.error = text("નામ દાખલ કરો", "Enter a name")
+                    input.requestFocus()
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
                 viewLifecycleOwner.lifecycleScope.launch {
                     try {
                         if(season) repo.createSeason(action,CropSeasonEntity(id=id,name=name,crop=cropName,startDate=System.currentTimeMillis()))
                         else repo.createField(action,FarmFieldEntity(id=id,name=name))
-                    } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled } catch (_: Exception) { android.widget.Toast.makeText(requireContext(),R.string.save_failed,android.widget.Toast.LENGTH_LONG).show() }
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled } catch (_: Exception) { if (isAdded) android.widget.Toast.makeText(requireContext(),R.string.save_failed,android.widget.Toast.LENGTH_LONG).show() }
                 }
-            }.show()
+            }
+        }
+        activeDialog = dialog
+        dialog.show()
     }
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("farm_selected_season", selectedSeason.value)
         super.onSaveInstanceState(outState)
     }
-    override fun onDestroyView() { binding=null; super.onDestroyView() }
+    override fun onDestroyView() {
+        activeDialog?.dismiss()
+        activeDialog = null
+        binding=null
+        super.onDestroyView()
+    }
 
     private data class FarmScreen(val bills: List<FarmBillUi>, val total: Long, val paid: Long, val due: Long,
         val overhead: Long, val routine: Long, val improvement: Long, val seasons: List<CropSeasonEntity>, val seasonId: String?)
@@ -154,7 +175,8 @@ class FarmFragment : Fragment() {
             val row=items[position]; val item=row.bill; val b=holder.b
             val category=com.farmeraccounts.domain.model.ExpenseCategory.entries.firstOrNull { it.name==item.category }
             b.tvBillLabel.text=category?.bilingualTitle() ?: item.category
-            b.tvBillAmounts.text=text("ખર્ચ", "Cost")+": ${formatPaiseToRupees(row.cost)}\n"+text("ચૂકવેલ", "Paid")+": ${formatPaiseToRupees(row.paid)}\n"+text("બાકી", "Payable")+": ${formatPaiseToRupees(Math.subtractExact(row.cost,row.paid))}"
+            val amountsText = text("ખર્ચ", "Cost")+": ${formatPaiseForLanguage(row.cost)}\n"+text("ચૂકવેલ", "Paid")+": ${formatPaiseForLanguage(row.paid)}\n"+text("બાકી", "Payable")+": ${formatPaiseForLanguage(Math.subtractExact(row.cost,row.paid))}"
+            b.tvBillAmounts.text = amountsText
             b.tvBillReview.visibility=if(item.reviewLegacyPurpose) View.VISIBLE else View.GONE
             b.btnBillPayment.isEnabled=item.payablePaise>0; b.btnBillPayment.setOnClickListener { pay(item) }
             b.btnAdjustBill.visibility=View.VISIBLE

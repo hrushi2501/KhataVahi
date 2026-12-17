@@ -9,6 +9,7 @@ import com.farmeraccounts.data.mapper.toEntity
 import com.farmeraccounts.domain.model.Tractor
 import com.farmeraccounts.domain.model.TractorType
 import com.farmeraccounts.domain.repository.TractorRepository
+import com.farmeraccounts.domain.validation.EntryValidation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
@@ -21,8 +22,6 @@ class TractorRepositoryImpl(
 ) : TractorRepository {
 
     private val tractorDao = database.tractorDao()
-    private val auditDao = database.auditLogDao()
-    private val outboxDao = database.outboxDao()
 
     override fun getAllActiveTractors(): Flow<List<Tractor>> {
         return tractorDao.getAllActiveFlow()
@@ -53,7 +52,7 @@ class TractorRepositoryImpl(
                 )
                 tractorDao.insert(entity)
 
-                auditDao.insert(
+                database.recordAudit(
                     AuditLogEntity(
                         id = UUID.randomUUID().toString(),
                         entityType = "TRACTOR",
@@ -81,22 +80,23 @@ class TractorRepositoryImpl(
             database.withTransaction {
                 val existing = tractorDao.getById(tractor.id)
                     ?: throw IllegalArgumentException("Tractor with id ${tractor.id} not found")
+                val correctionReason = EntryValidation.reason(reason)
 
                 val updatedEntity = tractor.toEntity().copy(
-                    version = existing.version + 1L,
+                    version = Math.addExact(existing.version, 1L),
                     updatedAt = System.currentTimeMillis(),
                     createdAt = existing.createdAt,
                     isDeleted = existing.isDeleted
                 )
                 tractorDao.update(updatedEntity)
 
-                auditDao.insert(
+                database.recordAudit(
                     AuditLogEntity(
                         id = UUID.randomUUID().toString(),
                         entityType = "TRACTOR",
                         entityId = updatedEntity.id,
                         action = "UPDATE",
-                        details = reason ?: "Updated tractor: ${updatedEntity.displayName}",
+                        details = correctionDetails(correctionReason, existing, updatedEntity),
                         timestamp = updatedEntity.updatedAt
                     )
                 )
@@ -107,7 +107,8 @@ class TractorRepositoryImpl(
                         entityId = updatedEntity.id,
                         operationType = "UPDATE",
                         createdAt = updatedEntity.updatedAt
-                    )
+                    ),
+                    reason = correctionReason
                 )
             }
         }
@@ -116,16 +117,18 @@ class TractorRepositoryImpl(
     override suspend fun softDeleteTractor(id: String, reason: String?) {
         withContext(Dispatchers.IO) {
             database.withTransaction {
-                val deletionReason = reason?.trim()
-                require(!deletionReason.isNullOrBlank()) { "A deletion reason is required" }
+                val deletionReason = EntryValidation.reason(reason)
                 val existing = tractorDao.getByIdIncludeDeleted(id)
                     ?: throw IllegalArgumentException("Tractor with id $id not found")
 
                 if (existing.isDeleted) return@withTransaction
+                require(!hasActiveReferences(id)) {
+                    "Tractor has active work entries, expenses, or allocations"
+                }
 
                 val deletedEntity = existing.copy(
                     isDeleted = true,
-                    version = existing.version + 1L,
+                    version = Math.addExact(existing.version, 1L),
                     updatedAt = System.currentTimeMillis()
                 )
                 tractorDao.update(deletedEntity)
@@ -142,6 +145,21 @@ class TractorRepositoryImpl(
                 )
             }
         }
+    }
+
+    private fun hasActiveReferences(tractorId: String): Boolean {
+        val sql = database.openHelper.readableDatabase
+        val queries = listOf(
+            "SELECT EXISTS(SELECT 1 FROM work_entries WHERE tractor_id = ? AND is_deleted = 0)",
+            "SELECT EXISTS(SELECT 1 FROM expenses WHERE tractor_id = ? AND is_deleted = 0)",
+            "SELECT EXISTS(SELECT 1 FROM expense_allocations WHERE tractor_id = ? AND is_deleted = 0 AND archived = 0)"
+        )
+        for (query in queries) {
+            sql.query(query, arrayOf(tractorId)).use { cursor ->
+                if (cursor.moveToFirst() && cursor.getInt(0) != 0) return true
+            }
+        }
+        return false
     }
 }
 

@@ -33,6 +33,7 @@ class HomeFragment : Fragment() {
 
     private lateinit var activityAdapter: RecentActivityAdapter
     private var mode = 0
+    private var hasLoadedOnce = false
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -102,6 +103,7 @@ class HomeFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.uiState.collect { state ->
+                    if (state.isLoading && hasLoadedOnce) return@collect
                     val unavailable = state.isLoading || state.hasError
                     for (index in 0 until binding.homeContent.childCount) {
                         val child = binding.homeContent.getChildAt(index)
@@ -116,15 +118,16 @@ class HomeFragment : Fragment() {
                         DisplayLanguage.text("હિસાબ ખોલી શકાયો નથી. તમારી નોંધો બદલાઈ નથી.", "Could not open your accounts. Your records have not changed.")
                     else DisplayLanguage.text("હિસાબ ખોલી રહ્યા છીએ…", "Loading accounts…")
                     if (unavailable) return@collect
+                    hasLoadedOnce = true
                     binding.tvHistoryIncomplete.visibility = if (state.historyIncomplete) View.VISIBLE else View.GONE
                     val totals = state.totals
 
                     // Real dynamic repository figures — zero hardcoded numbers
                     binding.tvTotalOutstanding.text = FinancialFormatters.formatPaiseForLanguage(totals.totalReceivablesPaise)
-                    binding.tvTotalRevenue.text = FinancialFormatters.formatPaiseToRupees(totals.totalWorkRevenuePaise)
-                    binding.tvTotalPayments.text = FinancialFormatters.formatPaiseToRupees(totals.totalPaymentsCollectedPaise)
-                    binding.tvTotalAdvances.text = FinancialFormatters.formatPaiseToRupees(totals.totalAdvancesPaise)
-                    binding.tvTotalExpenses.text = FinancialFormatters.formatPaiseToRupees(if (mode == 1) state.tractorCostPaise else totals.totalExpensesPaise)
+                    binding.tvTotalRevenue.text = FinancialFormatters.formatPaiseForLanguage(totals.totalWorkRevenuePaise)
+                    binding.tvTotalPayments.text = FinancialFormatters.formatPaiseForLanguage(totals.totalPaymentsCollectedPaise)
+                    binding.tvTotalAdvances.text = FinancialFormatters.formatPaiseForLanguage(totals.totalAdvancesPaise)
+                    binding.tvTotalExpenses.text = FinancialFormatters.formatPaiseForLanguage(if (mode == 1) state.tractorCostPaise else totals.totalExpensesPaise)
 
                     // Recent activities
                     activityAdapter.submitList(state.recentActivities)
@@ -150,9 +153,10 @@ class HomeFragment : Fragment() {
         }
         if (farm) {
             b.tvHistoryIncomplete.visibility = if (state.historyIncomplete) View.VISIBLE else View.GONE
-            b.tvFarmModeSummary.text = DisplayLanguage.text("ખેતર ખર્ચ", "Farm cost") + ": " + FinancialFormatters.formatPaiseToRupees(state.farmCostPaise) + "\n" +
-                DisplayLanguage.text("ચૂકવેલ", "Paid") + ": " + FinancialFormatters.formatPaiseToRupees(state.farmPaidPaise) + "\n" +
-                DisplayLanguage.text("બાકી", "Payable") + ": " + FinancialFormatters.formatPaiseToRupees(Math.subtractExact(state.farmCostPaise,state.farmPaidPaise))
+            val farmSummaryText = DisplayLanguage.text("ખેતર ખર્ચ", "Farm cost") + ": " + FinancialFormatters.formatPaiseForLanguage(state.farmCostPaise) + "\n" +
+                DisplayLanguage.text("ચૂકવેલ", "Paid") + ": " + FinancialFormatters.formatPaiseForLanguage(state.farmPaidPaise) + "\n" +
+                DisplayLanguage.text("બાકી", "Payable") + ": " + FinancialFormatters.formatPaiseForLanguage(Math.subtractExact(state.farmCostPaise,state.farmPaidPaise))
+            b.tvFarmModeSummary.text = farmSummaryText
         } else {
             // State collector rebuilds visibility for all ordinary sections.
             for (index in 0 until b.homeContent.childCount) {
@@ -162,7 +166,7 @@ class HomeFragment : Fragment() {
             }
             b.tvHistoryIncomplete.visibility = if (state.historyIncomplete) View.VISIBLE else View.GONE
             b.tvEmptyActivity.visibility = if (state.recentActivities.isEmpty()) View.VISIBLE else View.GONE
-            b.tvTotalExpenses.text = FinancialFormatters.formatPaiseToRupees(if (mode == 1) state.tractorCostPaise else state.totals.totalExpensesPaise)
+            b.tvTotalExpenses.text = FinancialFormatters.formatPaiseForLanguage(if (mode == 1) state.tractorCostPaise else state.totals.totalExpensesPaise)
         }
     }
 

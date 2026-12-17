@@ -33,20 +33,25 @@ class RecentActivityAdapter :
         RecyclerView.ViewHolder(binding.root) {
 
         fun bind(item: RecentActivityUiItem) {
+            val context = binding.root.context
             binding.tvActivityTitle.text = item.title
             val formattedDate = dateFormat.format(Date(item.timestamp))
-            binding.tvActivitySubtitle.text = "$formattedDate • ${item.subtitle}"
+            binding.tvActivitySubtitle.text = context.getString(
+                R.string.recent_activity_subtitle_format,
+                formattedDate,
+                item.subtitle
+            )
 
-            val amountStr = FinancialFormatters.formatPaiseToRupees(item.amountPaise)
+            val amountStr = FinancialFormatters.formatPaiseForLanguage(item.amountPaise)
             if (item.isPayment) {
-                binding.tvActivityAmount.text = "-$amountStr"
+                binding.tvActivityAmount.text = context.getString(R.string.amount_negative_format, amountStr)
                 binding.tvActivityAmount.setTextColor(
-                    ContextCompat.getColor(binding.root.context, R.color.primary)
+                    ContextCompat.getColor(context, R.color.primary)
                 )
             } else {
-                binding.tvActivityAmount.text = "+$amountStr"
+                binding.tvActivityAmount.text = context.getString(R.string.amount_positive_format, amountStr)
                 binding.tvActivityAmount.setTextColor(
-                    ContextCompat.getColor(binding.root.context, R.color.text_primary)
+                    ContextCompat.getColor(context, R.color.text_primary)
                 )
             }
         }

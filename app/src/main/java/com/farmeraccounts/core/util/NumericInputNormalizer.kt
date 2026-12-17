@@ -24,7 +24,7 @@ object NumericInputNormalizer {
                 // Standard ASCII numerals and decimal separator
                 in '0'..'9', '.' -> sb.append(ch)
                 // Ignore commas, spaces, currency symbols
-                ',', ' ', '₹', '-' -> {
+                ',', ' ', '\u00A0', '₹', '-' -> {
                     if (ch == '-' && sb.isEmpty()) sb.append(ch)
                 }
             }
@@ -42,11 +42,19 @@ object NumericInputNormalizer {
     }
 
     fun parseMoney(input: String?): ParseResult = parseScaled(input, 2)
+    fun parseNonNegativeMoney(input: String?): ParseResult {
+        val result = parseMoney(input)
+        return if (result is ParseResult.Valid && result.value < 0L) {
+            ParseResult.Invalid(ParseError.MALFORMED)
+        } else {
+            result
+        }
+    }
     fun parseQuantity(input: String?): ParseResult = parseScaled(input, 3)
 
     /** Compatibility for existing positive-field callers; new UI uses typed parsing. */
-    fun parseRupeesToPaise(input: String?): Long = (parseMoney(input) as? ParseResult.Valid)?.value ?: 0L
-    fun parseQuantityToScaled(input: String?): Long = (parseQuantity(input) as? ParseResult.Valid)?.value ?: 0L
+    fun parseRupeesToPaise(input: String?): Long = (parseNonNegativeMoney(input) as? ParseResult.Valid)?.value ?: 0L
+    fun parseQuantityToScaled(input: String?): Long = (parseQuantity(input) as? ParseResult.Valid)?.value?.takeIf { it >= 0L } ?: 0L
 
     private fun parseScaled(input: String?, decimals: Int): ParseResult {
         if (input != null && input.length > MAX_INPUT_LENGTH) return ParseResult.Invalid(ParseError.TOO_LONG)

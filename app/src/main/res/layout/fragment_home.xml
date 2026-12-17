@@ -3,7 +3,6 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background"
     android:fillViewport="true">
 
     <LinearLayout
@@ -30,7 +29,7 @@
             android:visibility="gone" />
 
         <TextView android:id="@+id/tvHomeModeLabel" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textSize="18sp" android:textColor="@color/text_primary" android:labelFor="@id/spHomeMode" />
+            android:textSize="18sp" android:textColor="@color/text_primary" android:text="@string/home_mode_label" android:labelFor="@id/spHomeMode" />
         <Spinner android:id="@+id/spHomeMode" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:minHeight="56dp" />
         <TextView android:id="@+id/tvFarmModeSummary" android:layout_width="match_parent" android:layout_height="wrap_content"

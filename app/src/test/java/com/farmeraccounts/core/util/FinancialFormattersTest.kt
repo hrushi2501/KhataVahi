@@ -39,9 +39,16 @@ class FinancialFormattersTest {
     }
 
     @Test
-    fun `bilingual currency format combines Gujarati and English representations`() {
-        val result = FinancialFormatters.formatPaiseBilingual(25000L)
-        assertEquals("₹ ૨૫૦.૦૦ (₹ 250.00)", result)
+    fun `language currency format uses active locale only`() {
+        val original = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.ENGLISH)
+            assertEquals("₹ 250.00", FinancialFormatters.formatPaiseForLanguage(25000L))
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("gu"))
+            assertEquals("₹ ૨૫૦.૦૦", FinancialFormatters.formatPaiseForLanguage(25000L))
+        } finally {
+            java.util.Locale.setDefault(original)
+        }
     }
 
     @Test

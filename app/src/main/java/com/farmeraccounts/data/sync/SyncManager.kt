@@ -80,8 +80,6 @@ class SyncManager(
         syncScope.launch {
             authRepository.authState.collect { auth ->
                 if (auth is AuthState.Authenticated || auth is AuthState.Offline) {
-                    val owner = if (auth is AuthState.Authenticated) auth.userId else (auth as AuthState.Offline).cachedUserId
-                    runPreferences.requestRestore(owner)
                     scheduleDebouncedAutoSync(500)
                 } else {
                     lastSyncTimestamp = 0L
@@ -119,13 +117,7 @@ class SyncManager(
                 return@withContext SyncResult(isSuccess = false, shouldRetry = false, "User unauthenticated")
             }
 
-            if (authRepository.authState.value is AuthState.Offline) {
-                val refresh = authRepository.refreshSession()
-                if (refresh.isFailure) {
-                    _syncStatus.value = SyncStatus.Offline(pendingCount)
-                    return@withContext SyncResult(false, true, "Session refresh unavailable")
-                }
-            }
+            ensureCloudAuthorized(ownerId, pendingCount)?.let { return@withContext it }
             val firstBinding = runPreferences.boundOwner() == null
             if (firstBinding) {
                 val adoption = AdoptionRepository(context,database,supabaseClient,authRepository)
@@ -178,6 +170,7 @@ class SyncManager(
                 database.syncCheckpointDao().set(barrier.copy(state="COMPLETE",completedAt=System.currentTimeMillis()))
             }
             // Stage 1: Push pending local mutations to cloud
+            ensureCloudAuthorized(ownerId, database.outboxDao().getUnconfirmedCount())?.let { return@withContext it }
             _syncStatus.value = SyncStatus.Syncing("upload")
             val pushResult = outboxSyncProcessor.processPending(ownerId)
 
@@ -270,6 +263,26 @@ class SyncManager(
     }
 
     companion object { const val ADOPTION_REVIEW_REQUIRED = "ADOPTION_REVIEW_REQUIRED" }
+
+    private suspend fun ensureCloudAuthorized(ownerId: String, pendingCount: Int): SyncResult? {
+        if (authRepository.isCloudAuthorized(ownerId)) return null
+        val refresh = authRepository.refreshSession()
+        if (refresh.isSuccess && authRepository.isCloudAuthorized(ownerId)) return null
+        return when (val state = authRepository.authState.value) {
+            is AuthState.Error -> {
+                _syncStatus.value = SyncStatus.Error(state.message, pendingCount, requiresAttention = true)
+                SyncResult(isSuccess = false, shouldRetry = false, summary = state.message)
+            }
+            is AuthState.Unauthenticated -> {
+                _syncStatus.value = SyncStatus.Offline(pendingCount)
+                SyncResult(isSuccess = false, shouldRetry = false, summary = "User unauthenticated")
+            }
+            else -> {
+                _syncStatus.value = SyncStatus.Offline(pendingCount)
+                SyncResult(isSuccess = false, shouldRetry = true, summary = "Session refresh unavailable")
+            }
+        }
+    }
 
     fun triggerOneTimeSync(refreshCloud: Boolean = false) {
         try {

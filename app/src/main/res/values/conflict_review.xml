@@ -24,9 +24,4 @@
     <string name="conflict_field_deleted">દૂર કરેલ</string><string name="conflict_yes">હા</string><string name="conflict_no">ના</string>
     <string name="conflict_farm_preview">બિલની તપાસ જુઓ</string>
     <string name="conflict_farm_preview_prompt">બિલ અને ફોનની બાકી નોંધોની માત્ર વાંચવા માટેની તપાસ કરો. કોઈ નોંધ બદલાશે નહીં.</string>
-    <string name="conflict_farm_preview_state">માત્ર તપાસ; કોઈ ફેરફાર મોકલાશે નહીં.</string>
-    <string name="conflict_farm_preview_version">ક્લાઉડ આવૃત્તિ %1$d · ફીડ ક્રમાંક %2$d</string>
-    <string name="conflict_farm_preview_operations">ફોન પર બાકી સંબંધિત ફેરફાર: %1$d</string>
-    <string name="conflict_farm_preview_digest">ક્લાઉડ / ફોન ઓળખ: %1$s / %2$s</string>
-    <string name="conflict_farm_preview_not_ready">બિલનો સુરક્ષિત મેળ હજી તૈયાર નથી. અગાઉનું મોકલાણ અનિશ્ચિત હોઈ શકે અથવા તપાસેલી મંજૂરી જરૂરી છે. આ તપાસ ખુલ્લી રાખો અને ફોન તથા ક્લાઉડની નોંધો સાચવો.</string>
 </resources>

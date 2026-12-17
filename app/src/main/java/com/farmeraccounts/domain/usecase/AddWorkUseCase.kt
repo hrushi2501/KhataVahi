@@ -26,7 +26,8 @@ class AddWorkUseCase(
         require(customerId.isNotBlank()) { "Customer ID is required" }
         require(tractorId.isNotBlank()) { "Tractor ID is required" }
         require(quantityScaled > 0L) { "Quantity must be greater than zero" }
-        require(ratePerUnitPaise >= 0L) { "Rate cannot be negative" }
+        require(ratePerUnitPaise > 0L) { "Rate must be greater than zero" }
+        require(initialPaymentPaise == null || initialPaymentPaise >= 0L) { "Initial payment cannot be negative" }
 
         val totalPaise = ScaledQuantity.calculateTotalPaise(quantityScaled, ratePerUnitPaise)
         val workId = UUID.randomUUID().toString()

@@ -35,10 +35,14 @@ import java.util.Locale
 class RecordPaymentFragment : DurableFormFragment() {
 
     override val draftKind = "PAYMENT"
+    override val draftEntityId: String? get() = arguments?.getString(ARG_CUSTOMER_ID)
     override fun bindDraftAction(actionId: String) = viewModel.bindAction(actionId)
 
     private var _binding: FragmentRecordPaymentBinding? = null
     private val binding get() = _binding!!
+    private var activeDatePicker: DatePickerDialog? = null
+    private var customerAdapter: com.farmeraccounts.presentation.customers.CustomerSearchAdapter? = null
+    private var lastLoadedWorkCustomerId: String? = null
 
     private val viewModel: RecordPaymentViewModel by viewModels {
         val app = requireActivity().application as FarmerAccountsApp
@@ -81,6 +85,7 @@ class RecordPaymentFragment : DurableFormFragment() {
         setupPaymentMethods()
         setupDatePicker()
         setupSaveButton()
+        binding.actvCustomer.threshold = 1
         binding.actvCustomer.doAfterTextChanged { text ->
             val selected = selectedCustomer
             if (selected != null && text.toString() != selected.getDisplayName() &&
@@ -89,11 +94,14 @@ class RecordPaymentFragment : DurableFormFragment() {
                 preselectedCustomerId = null
                 selectedWorkEntry = null
                 preselectedWorkEntryId = null
+                lastLoadedWorkCustomerId = null
                 binding.actvWorkEntry.setText("", false)
                 viewModel.loadWorkForCustomer("")
             }
+            viewModel.clearError()
+            binding.tvSaveError.visibility = View.GONE
         }
-        binding.etAmount.doAfterTextChanged { binding.tilAmount.error = null }
+        binding.etAmount.doAfterTextChanged { binding.tilAmount.error = null; viewModel.clearError(); binding.tvSaveError.visibility = View.GONE }
         observeData()
     }
 
@@ -113,7 +121,8 @@ class RecordPaymentFragment : DurableFormFragment() {
 
         binding.etPaymentDate.setOnClickListener {
             val calendar = Calendar.getInstance().apply { timeInMillis = selectedPaymentDate }
-            DatePickerDialog(
+            activeDatePicker?.dismiss()
+            activeDatePicker = DatePickerDialog(
                 requireContext(),
                 { _, year, month, dayOfMonth ->
                     calendar.set(year, month, dayOfMonth)
@@ -123,7 +132,10 @@ class RecordPaymentFragment : DurableFormFragment() {
                 calendar.get(Calendar.YEAR),
                 calendar.get(Calendar.MONTH),
                 calendar.get(Calendar.DAY_OF_MONTH)
-            ).show()
+            ).apply {
+                setOnDismissListener { if (activeDatePicker === this) activeDatePicker = null }
+                show()
+            }
         }
     }
 
@@ -173,17 +185,33 @@ class RecordPaymentFragment : DurableFormFragment() {
                             if (selectedCustomer == null) {
                                 binding.actvCustomer.setText("", false)
                                 binding.tilCustomer.error = getString(R.string.reference_changed)
-                            } else binding.actvCustomer.setText(selectedCustomer?.getDisplayName(), false)
+                            } else {
+                                val currentText = binding.actvCustomer.text?.toString().orEmpty()
+                                val expected = selectedCustomer?.getDisplayName().orEmpty()
+                                if (currentText != expected && currentText != com.farmeraccounts.presentation.customers.CustomerSearchAdapter.label(selectedCustomer!!)) {
+                                    binding.actvCustomer.setText(expected, false)
+                                }
+                                if (lastLoadedWorkCustomerId != wanted) {
+                                    lastLoadedWorkCustomerId = wanted
+                                    viewModel.loadWorkForCustomer(wanted)
+                                }
+                            }
                         }
-                        val adapter = com.farmeraccounts.presentation.customers.CustomerSearchAdapter(requireContext(), customerList)
-                        binding.actvCustomer.setAdapter(adapter)
+                        val adapter = customerAdapter ?: com.farmeraccounts.presentation.customers.CustomerSearchAdapter(requireContext(), customerList).also {
+                            customerAdapter = it
+                            binding.actvCustomer.setAdapter(it)
+                        }
+                        adapter.updateCustomers(customerList)
 
                         if (selectedCustomer == null && preselectedCustomerId != null) {
                             val match = customerList.find { it.id == preselectedCustomerId }
                             if (match != null) {
                                 selectedCustomer = match
                                 binding.actvCustomer.setText(match.getDisplayName(), false)
-                                viewModel.loadWorkForCustomer(match.id)
+                                if (lastLoadedWorkCustomerId != match.id) {
+                                    lastLoadedWorkCustomerId = match.id
+                                    viewModel.loadWorkForCustomer(match.id)
+                                }
                             }
                         }
 
@@ -193,9 +221,12 @@ class RecordPaymentFragment : DurableFormFragment() {
                             preselectedCustomerId = c.id
                             invalidWorkSelection = false
                             binding.tilCustomer.error = null
+                            viewModel.clearError()
+                            binding.tvSaveError.visibility = View.GONE
                             selectedWorkEntry = null
                             preselectedWorkEntryId = null
                             binding.actvWorkEntry.setText("", false)
+                            lastLoadedWorkCustomerId = c.id
                             viewModel.loadWorkForCustomer(c.id)
                         }
                     }
@@ -288,6 +319,9 @@ class RecordPaymentFragment : DurableFormFragment() {
     }
 
     override fun onDestroyView() {
+        activeDatePicker?.dismiss()
+        activeDatePicker = null
+        customerAdapter = null
         super.onDestroyView()
         _binding = null
     }

@@ -3,7 +3,6 @@
     <!-- Deep Green Agricultural Theme (Night Adaptation) -->
     <color name="primary">#81C784</color>
     <color name="on_primary">#00390F</color>
-    <color name="primary_dark">#1B5E20</color>
     <color name="primary_container">#1B5E20</color>
     <color name="on_primary_container">#A5D6A7</color>
 
@@ -15,7 +14,6 @@
 
     <!-- Dark Mode Surfaces -->
     <color name="background">#121411</color>
-    <color name="on_background">#E1E3DF</color>
     <color name="surface">#1A1C19</color>
     <color name="on_surface">#E1E3DF</color>
     <color name="surface_variant">#242922</color>
@@ -30,6 +28,7 @@
     <!-- Semantic Colors -->
     <color name="income_green">#81C784</color>
     <color name="expense_red">#EF9A9A</color>
+    <color name="on_expense_red">#1A0002</color>
     <color name="status_chip_bg">#1B3821</color>
     <color name="glass_tint">#242F23</color>
     <color name="glass_edge">#667A61</color>

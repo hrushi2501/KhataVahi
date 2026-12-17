@@ -80,6 +80,8 @@ internal object FarmRebaseReviewContent {
 
     fun cloud(snapshot: JsonObject): FarmRebaseBillSummary {
         val expense = snapshot.getValue("expense").jsonObject
+        val details = snapshot["details"] as? JsonObject
+        val isBillDeleted = expense.bool("is_deleted") || details?.bool("is_deleted") == true
         val events = snapshot.getValue("events").jsonArray.map { it.jsonObject }.filterNot { it.bool("is_deleted") }
         var cost = BigInteger.valueOf(expense.getValue("amount_paise").jsonPrimitive.long)
         var paid = BigInteger.ZERO
@@ -103,10 +105,12 @@ internal object FarmRebaseReviewContent {
                 row.bool("archived"),row.bool("is_deleted")
             )
         }.sortedBy { it.id }
-        val activeSum = allocations.filter { !it.archived && !it.isDeleted }.fold(BigInteger.ZERO) { sum,row ->
-            sum + BigInteger.valueOf(row.amountPaise)
+        if (!isBillDeleted) {
+            val activeSum = allocations.filter { !it.archived && !it.isDeleted }.fold(BigInteger.ZERO) { sum,row ->
+                sum + BigInteger.valueOf(row.amountPaise)
+            }
+            require(activeSum == cost) { "Cloud bill allocations need review" }
         }
-        require(activeSum == cost) { "Cloud bill allocations need review" }
         return FarmRebaseBillSummary(cost.toLong(),paid.toLong(),(cost-paid).toLong(),allocations)
     }
 

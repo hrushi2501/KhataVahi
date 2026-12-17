@@ -1,7 +1,8 @@
 package com.farmeraccounts.presentation.settings
 
-import android.text.InputType
 import android.app.DatePickerDialog
+import android.app.Dialog
+import android.text.InputType
 import android.view.View
 import android.widget.EditText
 import android.widget.ArrayAdapter
@@ -10,16 +11,19 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.farmeraccounts.FarmerAccountsApp
 import com.farmeraccounts.R
+import com.farmeraccounts.core.util.DisplayLanguage
+import com.farmeraccounts.core.util.FinancialFormatters
+import com.farmeraccounts.core.util.NumericInputNormalizer
 import com.farmeraccounts.data.local.db.entity.ConflictEntity
 import com.farmeraccounts.data.sync.ConflictDecision
 import com.farmeraccounts.data.sync.ConflictRepository
 import com.farmeraccounts.data.sync.FarmRebaseReview
 import com.farmeraccounts.data.sync.LegacyReviewAlreadyQueuedException
-import com.farmeraccounts.core.util.FinancialFormatters
-import com.farmeraccounts.core.util.NumericInputNormalizer
 import com.farmeraccounts.domain.farm.CostClass
 import com.farmeraccounts.domain.farm.LegacyExpensePurpose
 import com.farmeraccounts.domain.model.ExpenseCategory
@@ -30,9 +34,35 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.*
 import java.math.BigDecimal
+import java.util.WeakHashMap
 
 /** Entry point for Settings; all choices preserve pending financial evidence. */
 object ConflictReviewDialog {
+    private val trackedDialogs = WeakHashMap<LifecycleOwner, MutableList<Dialog>>()
+
+    private fun <T : Dialog> showTracked(fragment: Fragment, dialog: T): T {
+        if (!fragment.isAdded) return dialog
+        val owner = fragment.viewLifecycleOwner
+        val list = trackedDialogs.getOrPut(owner) {
+            owner.lifecycle.addObserver(object : DefaultLifecycleObserver {
+                override fun onDestroy(owner: LifecycleOwner) {
+                    trackedDialogs.remove(owner)?.forEach { runCatching { it.dismiss() } }
+                }
+            })
+            mutableListOf()
+        }
+        list.add(dialog)
+        dialog.setOnDismissListener { trackedDialogs[owner]?.remove(dialog) }
+        dialog.show()
+        return dialog
+    }
+
+    private fun localizedSeedTractorName(displayName: String): String = when (displayName) {
+        "મોટો ટ્રેક્ટર (Big Tractor)" -> DisplayLanguage.text("મોટો ટ્રેક્ટર", "Big Tractor")
+        "નાનો ટ્રેક્ટર (Mini Tractor)" -> DisplayLanguage.text("નાનો ટ્રેક્ટર", "Mini Tractor")
+        else -> displayName
+    }
+
     fun show(fragment: Fragment) {
         val container = (fragment.requireActivity().application as FarmerAccountsApp).container
         val repository = ConflictRepository(fragment.requireContext().applicationContext,container.database,container.supabaseClient)
@@ -42,17 +72,17 @@ object ConflictReviewDialog {
                 val items = repository.observe().first().filter { it.ownerId == owner }
                 if (!fragment.isAdded) return@launch
                 if (items.isEmpty()) {
-                    MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(R.string.conflict_title)
-                        .setMessage(R.string.conflict_none).setPositiveButton(android.R.string.ok,null).show()
+                    showTracked(fragment, MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(R.string.conflict_title)
+                        .setMessage(R.string.conflict_none).setPositiveButton(android.R.string.ok,null).create())
                     return@launch
                 }
                 val names = items.map { item ->
                     val label = if(item.entityType == "GROUP") fragment.getString(R.string.conflict_group) else fragment.getString(R.string.conflict_record)
                     "$label · ${item.entityId.takeLast(8)}"
                 }.toTypedArray()
-                MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(R.string.conflict_title)
+                showTracked(fragment, MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(R.string.conflict_title)
                     .setItems(names) { _, index -> review(fragment,repository,items[index]) }
-                    .setNegativeButton(android.R.string.cancel,null).show()
+                    .setNegativeButton(android.R.string.cancel,null).create())
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { message(fragment,R.string.conflict_load_error) }
         }
@@ -89,15 +119,16 @@ object ConflictReviewDialog {
                 .setMessage(detail)
             if (convertible) {
                 reviewDialog.setPositiveButton(R.string.legacy_review_convert) { _, _ -> legacyReason(fragment,item) }
-                    .setNegativeButton(R.string.legacy_review_keep,null).show()
+                    .setNegativeButton(R.string.legacy_review_keep,null)
             } else if (farmExpense) {
                 reviewDialog.setPositiveButton(R.string.legacy_review_convert_farm) { _, _ -> legacyFarmExpense(fragment,item,originalId) }
-                    .setNegativeButton(R.string.legacy_review_keep,null).show()
-            } else reviewDialog.setPositiveButton(R.string.legacy_review_keep,null).show()
+                    .setNegativeButton(R.string.legacy_review_keep,null)
+            } else reviewDialog.setPositiveButton(R.string.legacy_review_keep,null)
+            showTracked(fragment, reviewDialog.create())
             return
         }
         if (item.entityType == "GROUP") {
-            MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(R.string.conflict_group)
+            showTracked(fragment, MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(R.string.conflict_group)
                 .setMessage(R.string.conflict_group_help)
                 .setPositiveButton(R.string.conflict_retry) { _, _ ->
                     fragment.viewLifecycleOwner.lifecycleScope.launch {
@@ -108,11 +139,11 @@ object ConflictReviewDialog {
                         } catch (cancelled: CancellationException) { throw cancelled }
                         catch (_: Exception) { message(fragment,R.string.conflict_retry_blocked) }
                     }
-                }.setNegativeButton(android.R.string.cancel,null).show()
+                }.setNegativeButton(android.R.string.cancel,null).create())
             return
         }
         if (item.entityType == "EXPENSE" || item.entityType.startsWith("EXPENSE_")) {
-            MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(R.string.conflict_title)
+            showTracked(fragment, MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(R.string.conflict_title)
                 .setMessage(R.string.conflict_farm_preview_prompt)
                 .setPositiveButton(R.string.conflict_farm_preview) { _, _ ->
                     fragment.viewLifecycleOwner.lifecycleScope.launch {
@@ -122,16 +153,16 @@ object ConflictReviewDialog {
                         } catch (cancelled: CancellationException) { throw cancelled }
                         catch (_: Exception) { message(fragment,R.string.conflict_review_blocked) }
                     }
-                }.setNegativeButton(android.R.string.cancel,null).show()
+                }.setNegativeButton(android.R.string.cancel,null).create())
             return
         }
         val detail = fragment.getString(R.string.conflict_compare,
             describe(fragment,item.localJson),describe(fragment,item.remoteJson))
-        MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(R.string.conflict_title)
+        showTracked(fragment, MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(R.string.conflict_title)
             .setMessage(detail)
             .setPositiveButton(R.string.conflict_keep_cloud) { _, _ -> reason(fragment,repository,item,ConflictDecision.ACCEPT_CLOUD) }
             .setNeutralButton(R.string.conflict_send_correction) { _, _ -> reason(fragment,repository,item,ConflictDecision.SUBMIT_CORRECTION) }
-            .setNegativeButton(android.R.string.cancel,null).show()
+            .setNegativeButton(android.R.string.cancel,null).create())
     }
 
     private fun reason(fragment: Fragment, repository: ConflictRepository, item: ConflictEntity, decision: ConflictDecision) {
@@ -159,7 +190,7 @@ object ConflictReviewDialog {
                 }
             }
         }
-        dialog.show()
+        showTracked(fragment, dialog)
     }
 
     private fun showFarmPreview(fragment: Fragment, repository: ConflictRepository, item: ConflictEntity, review: FarmRebaseReview) {
@@ -173,7 +204,7 @@ object ConflictReviewDialog {
         if (review.canSubmit) builder.setPositiveButton(R.string.farm_rebase_submit) { _, _ ->
             farmRebaseReason(fragment,repository,item,review,ConflictDecision.SUBMIT_CORRECTION)
         }
-        builder.show()
+        showTracked(fragment, builder.create())
     }
 
     private fun farmRebaseReason(fragment: Fragment, repository: ConflictRepository, item: ConflictEntity, review: FarmRebaseReview, decision: ConflictDecision) {
@@ -203,7 +234,7 @@ object ConflictReviewDialog {
                 }
             }
         }
-        dialog.show()
+        showTracked(fragment, dialog)
     }
 
     private fun describeFarmReview(fragment: Fragment, review: FarmRebaseReview): String = buildString {
@@ -324,7 +355,7 @@ object ConflictReviewDialog {
                 }
             }
         }
-        dialog.show()
+        showTracked(fragment, dialog)
     }
 
     private fun legacyFarmExpense(fragment: Fragment, item: ConflictEntity, expenseId: String) {
@@ -370,7 +401,7 @@ object ConflictReviewDialog {
                     fragment.getString(R.string.legacy_review_own_farm),fragment.getString(R.string.legacy_review_tractor_business),
                     fragment.getString(R.string.legacy_review_shared)))
                 label(R.string.legacy_review_tractor)
-                val tractorLabels = listOf(fragment.getString(R.string.legacy_review_choose_tractor)) + tractors.map { it.displayName }
+                val tractorLabels = listOf(fragment.getString(R.string.legacy_review_choose_tractor)) + tractors.map { localizedSeedTractorName(it.displayName) }
                 val tractor = spinner(tractorLabels)
                 val tractorLabel = form.getChildAt(form.childCount - 1 - 1) as TextView
                 label(R.string.legacy_review_tractor_share)
@@ -397,11 +428,11 @@ object ConflictReviewDialog {
                     textSize=18f; minHeight=(56 * resources.displayMetrics.density).toInt()
                     setOnClickListener {
                         val today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
-                        DatePickerDialog(context,{ _, year, month, day ->
+                        showTracked(fragment, DatePickerDialog(context,{ _, year, month, day ->
                             selectedPaymentDate = java.time.LocalDate.of(year,month + 1,day)
                                 .atStartOfDay(java.time.ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli()
                             setText(java.time.LocalDate.of(year,month + 1,day).toString())
-                        },today.year,today.monthValue - 1,today.dayOfMonth).show()
+                        },today.year,today.monthValue - 1,today.dayOfMonth))
                     }
                 }.also { form.addView(it) }
                 label(R.string.legacy_review_reason)
@@ -459,7 +490,7 @@ object ConflictReviewDialog {
                         }
                     }
                 }
-                dialog.show()
+                showTracked(fragment, dialog)
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { message(fragment,R.string.legacy_review_blocked) }
         }

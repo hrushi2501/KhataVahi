@@ -52,6 +52,8 @@ class MainActivity : AppCompatActivity(), Navigator {
 
         if (savedInstanceState == null) {
             navigateToHome()
+        } else {
+            updateToolbarForCurrentFragment()
         }
     }
 
@@ -141,19 +143,35 @@ class MainActivity : AppCompatActivity(), Navigator {
     }
 
     override fun navigateToFarm() {
+        if (supportFragmentManager.isStateSaved) return
+        if (supportFragmentManager.findFragmentById(R.id.fragmentContainer) is FarmFragment) return
         supportFragmentManager.commit { setReorderingAllowed(true); replace(R.id.fragmentContainer, FarmFragment()); addToBackStack("farm") }
     }
     override fun navigateToFarmBill() {
+        if (supportFragmentManager.isStateSaved) return
+        if (supportFragmentManager.findFragmentById(R.id.fragmentContainer) is FarmBillFragment) return
         supportFragmentManager.commit { setReorderingAllowed(true); replace(R.id.fragmentContainer, FarmBillFragment()); addToBackStack("farm_bill") }
     }
     override fun navigateToFarmAdjustment(billId: String) {
+        if (supportFragmentManager.isStateSaved) return
+        val current = supportFragmentManager.findFragmentById(R.id.fragmentContainer)
+        if (current is FarmAdjustmentFragment && current.arguments?.getString("bill") == billId) return
         supportFragmentManager.commit { setReorderingAllowed(true); replace(R.id.fragmentContainer, FarmAdjustmentFragment.newInstance(billId)); addToBackStack("farm_adjustment") }
     }
     override fun navigateToFarmPayment(billId: String) {
+        if (supportFragmentManager.isStateSaved) return
+        val current = supportFragmentManager.findFragmentById(R.id.fragmentContainer)
+        if (current is FarmPaymentFragment && current.arguments?.getString("bill") == billId) return
         supportFragmentManager.commit { setReorderingAllowed(true); replace(R.id.fragmentContainer, FarmPaymentFragment.newInstance(billId)); addToBackStack("farm_payment") }
     }
 
     override fun navigateToHome() {
+        if (supportFragmentManager.isStateSaved) return
+        if (supportFragmentManager.backStackEntryCount == 0 &&
+            supportFragmentManager.findFragmentById(R.id.fragmentContainer) is HomeFragment) {
+            updateBottomNavSelection(R.id.nav_home)
+            return
+        }
         clearBackStack()
         supportFragmentManager.commit {
             setReorderingAllowed(true)
@@ -163,6 +181,12 @@ class MainActivity : AppCompatActivity(), Navigator {
     }
 
     override fun navigateToWorkList() {
+        if (supportFragmentManager.isStateSaved) return
+        if (supportFragmentManager.backStackEntryCount == 0 &&
+            supportFragmentManager.findFragmentById(R.id.fragmentContainer) is WorkListFragment) {
+            updateBottomNavSelection(R.id.nav_work)
+            return
+        }
         clearBackStack()
         supportFragmentManager.commit {
             setReorderingAllowed(true)
@@ -172,6 +196,8 @@ class MainActivity : AppCompatActivity(), Navigator {
     }
 
     override fun navigateToAddWork(preselectedCustomerId: String?) {
+        if (supportFragmentManager.isStateSaved) return
+        if (supportFragmentManager.findFragmentById(R.id.fragmentContainer) is AddWorkFragment) return
         supportFragmentManager.commit {
             setReorderingAllowed(true)
             replace(R.id.fragmentContainer, AddWorkFragment.newInstance(preselectedCustomerId))
@@ -180,6 +206,12 @@ class MainActivity : AppCompatActivity(), Navigator {
     }
 
     override fun navigateToCustomers() {
+        if (supportFragmentManager.isStateSaved) return
+        if (supportFragmentManager.backStackEntryCount == 0 &&
+            supportFragmentManager.findFragmentById(R.id.fragmentContainer) is CustomerListFragment) {
+            updateBottomNavSelection(R.id.nav_customers)
+            return
+        }
         clearBackStack()
         supportFragmentManager.commit {
             setReorderingAllowed(true)
@@ -189,6 +221,8 @@ class MainActivity : AppCompatActivity(), Navigator {
     }
 
     override fun navigateToCustomerDetail(customerId: String) {
+        if (supportFragmentManager.isStateSaved) return
+        if (supportFragmentManager.findFragmentById(R.id.fragmentContainer) is CustomerDetailFragment) return
         supportFragmentManager.commit {
             setReorderingAllowed(true)
             replace(R.id.fragmentContainer, CustomerDetailFragment.newInstance(customerId))
@@ -197,6 +231,8 @@ class MainActivity : AppCompatActivity(), Navigator {
     }
 
     override fun navigateToAddCustomer() {
+        if (supportFragmentManager.isStateSaved) return
+        if (supportFragmentManager.findFragmentById(R.id.fragmentContainer) is AddEditCustomerFragment) return
         supportFragmentManager.commit {
             setReorderingAllowed(true)
             replace(R.id.fragmentContainer, AddEditCustomerFragment.newInstance())
@@ -205,6 +241,8 @@ class MainActivity : AppCompatActivity(), Navigator {
     }
 
     override fun navigateToEditCustomer(customerId: String) {
+        if (supportFragmentManager.isStateSaved) return
+        if (supportFragmentManager.findFragmentById(R.id.fragmentContainer) is AddEditCustomerFragment) return
         supportFragmentManager.commit {
             setReorderingAllowed(true)
             replace(R.id.fragmentContainer, AddEditCustomerFragment.newInstance(customerId))
@@ -213,6 +251,8 @@ class MainActivity : AppCompatActivity(), Navigator {
     }
 
     override fun navigateToRecordPayment(preselectedCustomerId: String?, preselectedWorkEntryId: String?) {
+        if (supportFragmentManager.isStateSaved) return
+        if (supportFragmentManager.findFragmentById(R.id.fragmentContainer) is RecordPaymentFragment) return
         supportFragmentManager.commit {
             setReorderingAllowed(true)
             replace(R.id.fragmentContainer, RecordPaymentFragment.newInstance(preselectedCustomerId, preselectedWorkEntryId))
@@ -221,6 +261,8 @@ class MainActivity : AppCompatActivity(), Navigator {
     }
 
     override fun navigateToRecordExpense() {
+        if (supportFragmentManager.isStateSaved) return
+        if (supportFragmentManager.findFragmentById(R.id.fragmentContainer) is RecordExpenseFragment) return
         supportFragmentManager.commit {
             setReorderingAllowed(true)
             replace(R.id.fragmentContainer, RecordExpenseFragment.newInstance())
@@ -229,6 +271,9 @@ class MainActivity : AppCompatActivity(), Navigator {
     }
 
     override fun navigateToHistory(deleted: Boolean) {
+        if (supportFragmentManager.isStateSaved) return
+        val current = supportFragmentManager.findFragmentById(R.id.fragmentContainer)
+        if (current is HistoryFragment && current.arguments?.getBoolean("deleted") == deleted) return
         supportFragmentManager.commit {
             setReorderingAllowed(true)
             replace(R.id.fragmentContainer, HistoryFragment.newInstance(deleted))
@@ -237,6 +282,12 @@ class MainActivity : AppCompatActivity(), Navigator {
     }
 
     override fun navigateToSettings() {
+        if (supportFragmentManager.isStateSaved) return
+        if (supportFragmentManager.backStackEntryCount == 0 &&
+            supportFragmentManager.findFragmentById(R.id.fragmentContainer) is SettingsFragment) {
+            updateBottomNavSelection(R.id.nav_settings)
+            return
+        }
         clearBackStack()
         supportFragmentManager.commit {
             setReorderingAllowed(true)

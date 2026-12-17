@@ -39,6 +39,8 @@ class SettingsFragment : Fragment() {
     }
 
     private var backupBusy = false
+    private var isUpdatingThemeSwitch = false
+    private var activeDialog: AlertDialog? = null
     private val createBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri != null) showBackupPassword(uri, restore = false)
     }
@@ -79,24 +81,27 @@ class SettingsFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val preview = sync.adoptionPreview()
-                if (!isAdded) return@launch
+                if (!isAdded || _binding == null) return@launch
                 val account = when (val state = viewModel.authState.value) {
                     is AuthState.Authenticated -> state.email
                     is AuthState.Offline -> state.email
                     else -> preview.ownerId
                 }
-                MaterialAlertDialogBuilder(requireContext())
-                    .setTitle(R.string.adoption_title)
-                    .setMessage(getString(R.string.adoption_preview,account,preview.localRecords,
-                        getString(if (preview.cloudHasRecords) R.string.adoption_yes else R.string.adoption_no),preview.collisionCount))
-                    .setPositiveButton(R.string.adoption_approve) { _, _ ->
-                        viewLifecycleOwner.lifecycleScope.launch {
-                            try { sync.approveAdoption(preview) }
-                            catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-                            catch (_: Exception) { if (isAdded) Toast.makeText(requireContext(),R.string.adoption_error,Toast.LENGTH_LONG).show() }
+                showTrackedDialog(
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.adoption_title)
+                        .setMessage(getString(R.string.adoption_preview,account,preview.localRecords,
+                            getString(if (preview.cloudHasRecords) R.string.adoption_yes else R.string.adoption_no),preview.collisionCount))
+                        .setPositiveButton(R.string.adoption_approve) { _, _ ->
+                            viewLifecycleOwner.lifecycleScope.launch {
+                                try { sync.approveAdoption(preview) }
+                                catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+                                catch (_: Exception) { if (isAdded) Toast.makeText(requireContext(),R.string.adoption_error,Toast.LENGTH_LONG).show() }
+                            }
                         }
-                    }
-                    .setNegativeButton(R.string.btn_cancel,null).show()
+                        .setNegativeButton(R.string.btn_cancel,null)
+                        .create()
+                )
             } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
             catch (_: Exception) { if (isAdded) Toast.makeText(requireContext(),R.string.adoption_error,Toast.LENGTH_LONG).show() }
         }
@@ -107,45 +112,51 @@ class SettingsFragment : Fragment() {
             if (!backupBusy) createBackup.launch("KhataVahi-${java.time.LocalDate.now()}.kvbackup")
         }
         binding.btnRestoreBackup.setOnClickListener {
-            if (!backupBusy) MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.restore_backup).setMessage(R.string.restore_empty_warning)
-                .setPositiveButton(R.string.restore_backup) { _, _ -> openBackup.launch(arrayOf("application/octet-stream", "application/zip")) }
-                .setNegativeButton(R.string.btn_cancel, null).show()
+            if (!backupBusy) showTrackedDialog(
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.restore_backup).setMessage(R.string.restore_empty_warning)
+                    .setPositiveButton(R.string.restore_backup) { _, _ -> openBackup.launch(arrayOf("application/octet-stream", "application/zip")) }
+                    .setNegativeButton(R.string.btn_cancel, null)
+                    .create()
+            )
         }
         binding.btnExpenseHistory.setOnClickListener { (activity as? Navigator)?.navigateToHistory(false) }
         binding.btnDeletedHistory.setOnClickListener { (activity as? Navigator)?.navigateToHistory(true) }
-        // Toggle switch directly
+        // Toggle switch directly (works with touch, keyboard, and TalkBack)
         binding.switchDarkMode.setOnCheckedChangeListener { _, isChecked ->
-            if (binding.switchDarkMode.isPressed) {
+            if (!isUpdatingThemeSwitch) {
                 viewModel.toggleDarkMode(isChecked)
             }
         }
 
         // Tapping anywhere on the theme card also toggles the switch
         binding.cardThemeToggle.setOnClickListener {
-            val nextState = !binding.switchDarkMode.isChecked
-            binding.switchDarkMode.isChecked = nextState
-            viewModel.toggleDarkMode(nextState)
+            binding.switchDarkMode.toggle()
         }
 
         binding.btnOwnerAuth.setOnClickListener {
             val currentAuth = viewModel.authState.value
             if (currentAuth is AuthState.Authenticated || currentAuth is AuthState.Offline) {
-                AlertDialog.Builder(requireContext())
-                    .setTitle(R.string.btn_owner_logout)
-                    .setMessage(getString(R.string.logout_confirmation))
-                    .setPositiveButton(R.string.btn_owner_logout) { _, _ ->
-                        viewModel.signOut()
-                    }
-                    .setNegativeButton(R.string.btn_cancel, null)
-                    .show()
+                showTrackedDialog(
+                    AlertDialog.Builder(requireContext())
+                        .setTitle(R.string.btn_owner_logout)
+                        .setMessage(getString(R.string.logout_confirmation))
+                        .setPositiveButton(R.string.btn_owner_logout) { _, _ ->
+                            viewModel.signOut()
+                        }
+                        .setNegativeButton(R.string.btn_cancel, null)
+                        .create()
+                )
             } else {
                 showOwnerAuthDialog()
             }
         }
 
         binding.btnBack.setOnClickListener {
-            (activity as? Navigator)?.navigateBack()
+            val nav = activity as? Navigator
+            if (nav?.navigateBack() != true) {
+                nav?.navigateToHome()
+            }
         }
     }
 
@@ -158,7 +169,10 @@ class SettingsFragment : Fragment() {
             .setMessage(R.string.backup_password_help).setView(form.root)
             .setPositiveButton(if (restore) R.string.restore_backup else R.string.export_backup, null)
             .setNegativeButton(R.string.btn_cancel, null).create()
-        dialog.setOnDismissListener { form.etBackupPassword.text?.clear(); form.etPasswordConfirm.text?.clear() }
+        dialog.setOnDismissListener {
+            form.etBackupPassword.text?.clear(); form.etPasswordConfirm.text?.clear()
+            if (activeDialog === dialog) activeDialog = null
+        }
         dialog.setOnShowListener {
             dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
             dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
@@ -180,8 +194,9 @@ class SettingsFragment : Fragment() {
                     try {
                         val service = com.farmeraccounts.data.backup.LedgerBackupRepository(appContext, db)
                         val result = if (restore) service.restore(uri, chars) else service.export(uri, chars)
-                        binding.tvBackupResult.text = getString(if (restore) R.string.backup_restore_success else R.string.backup_export_success) +
+                        val resultMessage = getString(if (restore) R.string.backup_restore_success else R.string.backup_export_success) +
                             if (!restore && result.hasUnsavedDrafts) "\n" + getString(R.string.backup_drafts_excluded) else ""
+                        _binding?.tvBackupResult?.text = resultMessage
                     } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
                     catch (_: Exception) { _binding?.tvBackupResult?.setText(R.string.backup_operation_failed) }
                     finally {
@@ -191,7 +206,7 @@ class SettingsFragment : Fragment() {
                 }
             }
         }
-        dialog.show()
+        showTrackedDialog(dialog, clearPreviousDismiss = false)
     }
 
     private fun setupLanguageSelector() {
@@ -233,6 +248,7 @@ class SettingsFragment : Fragment() {
             dialogBinding.tvAuthError.visibility = View.GONE
 
             viewModel.signIn(email, password) { result ->
+                if (!isAdded || _binding == null) return@signIn
                 dialogBinding.progressAuth.visibility = View.GONE
                 dialogBinding.btnSubmitAuth.isEnabled = true
                 if (result.isSuccess) {
@@ -245,6 +261,17 @@ class SettingsFragment : Fragment() {
             }
         }
 
+        showTrackedDialog(dialog)
+    }
+
+    private fun showTrackedDialog(dialog: AlertDialog, clearPreviousDismiss: Boolean = true) {
+        activeDialog?.dismiss()
+        activeDialog = dialog
+        if (clearPreviousDismiss) {
+            dialog.setOnDismissListener {
+                if (activeDialog === dialog) activeDialog = null
+            }
+        }
         dialog.show()
     }
 
@@ -254,7 +281,9 @@ class SettingsFragment : Fragment() {
                 launch {
                     viewModel.uiState.collect { state ->
                         if (binding.switchDarkMode.isChecked != state.isDarkMode) {
+                            isUpdatingThemeSwitch = true
                             binding.switchDarkMode.isChecked = state.isDarkMode
+                            isUpdatingThemeSwitch = false
                         }
 
                         binding.tvThemeStatus.text = if (state.themeMode == ThemeMode.DARK) {
@@ -307,6 +336,8 @@ class SettingsFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        activeDialog?.dismiss()
+        activeDialog = null
         super.onDestroyView()
         _binding = null
     }

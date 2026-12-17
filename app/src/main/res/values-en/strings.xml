@@ -22,15 +22,12 @@
     <string name="btn_save_work">Save work</string>
     <string name="btn_share_hisab">Share account on WhatsApp</string>
     <string name="btn_sign_in">Sign in</string>
-    <string name="btn_sign_up">Create owner account</string>
-    <string name="btn_sync_now">Sync now</string>
     <string name="card_balance_note">Total money due from customers</string>
     <string name="dashboard_subtitle">Your farm and account book</string>
     <string name="empty_customers">No customers found</string>
     <string name="empty_expenses">No expenses recorded</string>
     <string name="empty_ledger">No transactions for this customer yet</string>
     <string name="empty_work">No work recorded</string>
-    <string name="general_payment_note">General account payment</string>
     <string name="greeting_farmer">Hello, farmer</string>
     <string name="label_amount">Amount in ₹ *</string>
     <string name="label_email">Email *</string>
@@ -57,7 +54,6 @@
     <string name="ledger_work_label">Total work</string>
     <string name="metric_advances">Customer advances</string>
     <string name="metric_expenses">Total expenses</string>
-    <string name="metric_net_cash">Net cash</string>
     <string name="metric_outstanding">Amount due</string>
     <string name="metric_payments_received">Payments received</string>
     <string name="metric_work_revenue">Work income</string>
@@ -70,9 +66,7 @@
     <string name="optional_tractor">Related tractor (optional)</string>
     <string name="quick_actions_title">Quick actions</string>
     <string name="recent_activity_title">Recent activity</string>
-    <string name="running_balance_prefix">Balance:</string>
     <string name="search_customer_hint">Search by name, nickname, village or phone</string>
-    <string name="security_notice">Private and secure local accounts</string>
     <string name="select_customer">Select customer *</string>
     <string name="select_date">Work date</string>
     <string name="select_expense_category">Expense type *</string>
@@ -84,15 +78,9 @@
     <string name="settings_sync_header">Account and backup</string>
     <string name="status_advance">Advance paid</string>
     <string name="status_due">Amount due</string>
-    <string name="status_offline_ready">Ready for offline use</string>
     <string name="status_settled">Settled</string>
     <string name="storage_type_label">Storage</string>
     <string name="storage_type_val">Offline database</string>
-    <string name="sync_idle_format">Auto-sync active · Last sync: %1$s · Pending: %2$d</string>
-    <string name="sync_in_progress">Auto-sync in progress…</string>
-    <string name="sync_status_label">Sync status</string>
-    <string name="sync_success">Sync completed</string>
-    <string name="auto_sync_active_note">Auto-sync runs automatically in background</string>
     <string name="theme_dark_status">Dark mode is on</string>
     <string name="theme_light_status">Light mode is on — best for daylight</string>
     <string name="theme_toggle_title">Dark mode</string>
@@ -105,7 +93,6 @@
     <string name="title_edit_customer">Edit customer</string>
     <string name="title_expenses">Expenses</string>
     <string name="title_home">Home</string>
-    <string name="title_payment_history">Payment history</string>
     <string name="title_settings">Settings</string>
     <string name="title_work">Work accounts</string>
     <string name="title_work_list">All work</string>
@@ -116,9 +103,6 @@
     <string name="auth_failed">Could not sign in. Please try again.</string>
     <string name="account_owner_format">Owner: %1$s</string>
     <string name="account_offline_owner_format">Offline owner: %1$s</string>
-    <string name="sync_ready_format">Auto-sync active · Pending: %1$d</string>
-    <string name="sync_offline_format">Auto-sync (offline) · Pending: %1$d</string>
-    <string name="sync_error_format">Auto-sync (will retry) · Pending: %1$d</string>
     <string name="backup_saved_phone">Saved on this phone</string>
     <string name="backup_pending">Saved on this phone · Online copy pending</string>
     <string name="backup_saved_online">Saved on this phone and online</string>
@@ -145,7 +129,6 @@
     <string name="customer_load_failed">Could not open the customer details. Please try again.</string>
     <string name="customer_loading">Opening customer details…</string>
     <string name="backup_attention">Saved on this phone · Backup needs attention</string>
-    <string name="backup_attention_details">Your records are safe on this phone. Some changes need review before they can be saved online.</string>
     <string name="duplicate_customer_title">This customer may already exist</string>
     <string name="duplicate_customer_message">A similar customer was found. Check before saving a separate account.\n\n%1$s</string>
     <string name="duplicate_customer_edit_message">A similar customer was found. Check before saving changes.\n\n%1$s</string>
@@ -187,7 +170,6 @@
     <string name="references_failed">Could not load choices. Try again.</string>
     <string name="reference_changed">This choice is no longer available. Select again.</string>
     <string name="retry_choices">Retry choices</string>
-    <string name="draft_preserved">Draft kept on this phone</string>
     <string name="independent_backup">Independent backup</string>
     <string name="export_backup">Save encrypted backup</string>
     <string name="restore_backup">Restore encrypted backup</string>
@@ -230,4 +212,17 @@
     <string name="farm_payable">Payable</string>
     <string name="farm_adjust_bill">Correct or adjust bill</string>
     <string name="farm_review_legacy">Review imported purpose</string>
+    <string name="home_mode_label">Choose accounts</string>
+    <string name="customer_father_format">Father: %1$s</string>
+    <string name="customer_village_format">Village: %1$s</string>
+    <string name="no_village_info">No village info</string>
+    <string name="note_prefix_format">Note: %1$s</string>
+    <string name="ledger_work_amount_format">+%1$s (Work)</string>
+    <string name="ledger_paid_amount_format">-%1$s (Paid)</string>
+    <string name="running_balance_format">Balance: %1$s (%2$s)</string>
+    <string name="work_details_format">%1$s • %2$s %3$s @ %4$s</string>
+    <string name="work_tractor_date_format">%1$s • %2$s</string>
+    <string name="recent_activity_subtitle_format">%1$s • %2$s</string>
+    <string name="amount_positive_format">+%1$s</string>
+    <string name="amount_negative_format">-%1$s</string>
 </resources>

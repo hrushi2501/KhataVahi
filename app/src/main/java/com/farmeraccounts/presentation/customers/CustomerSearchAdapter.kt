@@ -12,7 +12,7 @@ import com.farmeraccounts.domain.model.Customer
 /** Dropdown selection retains the actual customer identity after filtering. */
 class CustomerSearchAdapter(context: Context, customers: List<Customer>) :
     ArrayAdapter<Customer>(context, android.R.layout.simple_dropdown_item_1line, customers.take(20).toMutableList()) {
-    private val source = customers.toList()
+    private val source = customers.toMutableList()
     private val matchingFilter = object : Filter() {
         override fun performFiltering(constraint: CharSequence?): FilterResults {
             val found = CustomerMatching.search(source, constraint?.toString().orEmpty()).take(20)
@@ -27,6 +27,15 @@ class CustomerSearchAdapter(context: Context, customers: List<Customer>) :
         }
         override fun convertResultToString(resultValue: Any?): CharSequence =
             (resultValue as? Customer)?.let(::label).orEmpty()
+    }
+    fun updateCustomers(customers: List<Customer>) {
+        if (source == customers) return
+        source.clear()
+        source.addAll(customers)
+        setNotifyOnChange(false)
+        clear()
+        addAll(source.take(20))
+        notifyDataSetChanged()
     }
     override fun getFilter(): Filter = matchingFilter
     override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {

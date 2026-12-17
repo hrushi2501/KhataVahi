@@ -384,6 +384,45 @@ class FinancialLogicTest {
     }
 
     @Test
+    fun `addWorkUseCase rejects non-positive rate and negative initial payment`() = runBlocking {
+        val useCase = AddWorkUseCase(workRepository)
+        try {
+            useCase("c1", "t1", "Plowing", 1000L, 1000L, QuantityUnit.BIGHA, 0L)
+            org.junit.Assert.fail("Zero rate must be rejected")
+        } catch (_: IllegalArgumentException) { }
+        try {
+            useCase("c1", "t1", "Plowing", 1000L, 1000L, QuantityUnit.BIGHA, 50000L, initialPaymentPaise = -100L)
+            org.junit.Assert.fail("Negative initial payment must be rejected")
+        } catch (_: IllegalArgumentException) { }
+    }
+
+    @Test
+    fun `addCustomerUseCase rejects blank name with single-language message`() = runBlocking {
+        val useCase = AddCustomerUseCase(customerRepository)
+        val original = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.ENGLISH)
+            val err = try {
+                useCase("   ")
+                null
+            } catch (e: IllegalArgumentException) {
+                e.message
+            }
+            assertEquals("Customer name is required", err)
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("gu"))
+            val guErr = try {
+                useCase("   ")
+                null
+            } catch (e: IllegalArgumentException) {
+                e.message
+            }
+            assertEquals("ગ્રાહકનું નામ જરૂરી છે", guErr)
+        } finally {
+            java.util.Locale.setDefault(original)
+        }
+    }
+
+    @Test
     fun `ledger overflow fails explicitly instead of wrapping the balance`() = runBlocking {
         customerRepository.addCustomer(Customer("c", "Overflow"))
         for ((id, amount) in listOf("a" to Long.MAX_VALUE, "b" to 1L)) {

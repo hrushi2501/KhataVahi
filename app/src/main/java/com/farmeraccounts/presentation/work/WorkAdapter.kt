@@ -1,5 +1,6 @@
 package com.farmeraccounts.presentation.work
 
+import com.farmeraccounts.R
 import com.farmeraccounts.core.util.DisplayLanguage
 import android.view.LayoutInflater
 import android.view.View
@@ -37,25 +38,36 @@ class WorkAdapter(
 
         fun bind(item: WorkEntryUiItem) {
             val entry = item.workEntry
+            val context = binding.root.context
 
             binding.tvCustomerName.text = item.customerName
-            binding.tvTotalAmount.text = FinancialFormatters.formatPaiseToRupees(entry.totalPaise)
+            binding.tvTotalAmount.text = FinancialFormatters.formatPaiseForLanguage(entry.totalPaise)
 
             val qtyFormatted = ScaledQuantity.formatScaled(entry.quantityScaled)
-            val rateFormatted = FinancialFormatters.formatPaiseToRupees(entry.ratePerUnitPaise)
-            binding.tvWorkDetails.text = "${com.farmeraccounts.core.util.DisplayLanguage.workType(entry.workType)} • $qtyFormatted ${entry.quantityUnit.bilingualTitle()} @ $rateFormatted"
+            val rateFormatted = FinancialFormatters.formatPaiseForLanguage(entry.ratePerUnitPaise)
+            binding.tvWorkDetails.text = context.getString(
+                R.string.work_details_format,
+                DisplayLanguage.workType(entry.workType),
+                qtyFormatted,
+                entry.quantityUnit.bilingualTitle(),
+                rateFormatted
+            )
 
             val dateStr = dateFormat.format(Date(entry.date))
-            binding.tvTractorAndDate.text = "$dateStr • ${item.tractorName}"
+            binding.tvTractorAndDate.text = context.getString(
+                R.string.work_tractor_date_format,
+                dateStr,
+                item.tractorName
+            )
 
             if (!entry.notes.isNullOrBlank()) {
-                binding.tvNotes.text = DisplayLanguage.text("નોંધ: ${entry.notes}", "Note: ${entry.notes}")
+                binding.tvNotes.text = context.getString(R.string.note_prefix_format, entry.notes)
                 binding.tvNotes.visibility = View.VISIBLE
             } else {
                 binding.tvNotes.visibility = View.GONE
             }
 
-            binding.btnRecordActions.contentDescription = binding.root.context.getString(com.farmeraccounts.R.string.record_actions_for_format, item.customerName)
+            binding.btnRecordActions.contentDescription = context.getString(R.string.record_actions_for_format, item.customerName)
             binding.btnRecordActions.setOnClickListener { onWorkActions?.invoke(item, it) }
             binding.root.setOnClickListener {
                 onWorkClick?.invoke(item)

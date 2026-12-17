@@ -205,13 +205,13 @@ class LedgerBackupRepository(private val context: Context, private val database:
         }
         val repository = FarmRepository(database)
         for (expense in database.expenseDao().getAllActiveFlow().first()) {
-            val summary = repository.getBill(expense.id)
             if (farm.details(expense.id) == null) {
                 require(events.values.none { it.expenseId == expense.id } && allocations.values.none { it.expenseId == expense.id }) {
                     "Incomplete legacy expense data"
                 }
                 continue
             }
+            val summary = repository.getBill(expense.id)
             val expected = if (summary.effectiveCostPaise == 0L) emptyMap() else
                 PaymentApportionment.cumulative(summary.allocations.associate { it.id to it.amountPaise }, summary.paidPaise)
             val actual = paymentLines.filter { allocations[it.allocationId]?.expenseId == expense.id }

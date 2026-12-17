@@ -54,7 +54,7 @@ BEGIN READ ONLY;
 SELECT current_database() AS database, current_user AS role,
        current_setting('transaction_read_only') AS read_only;
 SELECT ssl AS pooler_backend_tls FROM pg_stat_ssl WHERE pid = pg_backend_pid();
-WITH expected(name) AS (VALUES ('customers'),('tractors'),('work_entries'),('payments'),('expenses'),('audit_logs'),('sync_changes'),('deleted_logs'),('mutation_receipts'))
+WITH expected(name) AS (VALUES ('customers'),('tractors'),('work_entries'),('payments'),('expenses'),('audit_logs'),('sync_changes'),('deleted_logs'),('mutation_receipts'),('ledger_batch_receipts'),('mutation_events'),('ledger_feed_groups'),('ledger_feed_records'),('farm_fields'),('crop_seasons'),('expense_details'),('expense_allocations'),('expense_events'),('expense_payment_allocations'),('keepalive_counter'))
 SELECT e.name, c.oid IS NOT NULL AS exists, coalesce(c.relrowsecurity,false) AS rls_enabled
 FROM expected e LEFT JOIN pg_namespace n ON n.nspname='public'
 LEFT JOIN pg_class c ON c.relnamespace=n.oid AND c.relname=e.name AND c.relkind='r'

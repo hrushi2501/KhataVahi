@@ -24,9 +24,4 @@
     <string name="conflict_field_deleted">Deleted</string><string name="conflict_yes">Yes</string><string name="conflict_no">No</string>
     <string name="conflict_farm_preview">Preview bill review</string>
     <string name="conflict_farm_preview_prompt">Check a read-only bill snapshot and local operations. This does not change any record.</string>
-    <string name="conflict_farm_preview_state">Read-only preview; no rebase will be submitted.</string>
-    <string name="conflict_farm_preview_version">Cloud version %1$d · feed watermark %2$d</string>
-    <string name="conflict_farm_preview_operations">Related pending local operations: %1$d</string>
-    <string name="conflict_farm_preview_digest">Cloud / local fingerprint: %1$s / %2$s</string>
-    <string name="conflict_farm_preview_not_ready">A safe bill rebase is not available yet. Earlier uploads may be uncertain, or a reviewed command may be missing. Keep this review open and preserve the phone and cloud records.</string>
 </resources>

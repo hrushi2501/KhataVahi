@@ -207,4 +207,66 @@ class SyncManagerAutoSyncTest {
 
         override suspend fun refreshSession(): Result<Unit> = Result.success(Unit)
     }
+
+    @Test
+    fun `startAutoSync does not force restore flag on authState emission`() = runTest {
+        val owner = "owner-throttle"
+        val prefs = SyncRunPreferences(context, db)
+        val now = System.currentTimeMillis()
+        prefs.recordPull(owner, now, unfinished = false, conflict = false)
+
+        fakeAuthRepo.signIn("farmer@example.com", "secret")
+        val syncManager = SyncManager(
+            context = context,
+            database = db,
+            authRepository = fakeAuthRepo,
+            outboxSyncProcessor = null,
+            cloudHydrationManager = null,
+            supabaseClient = null,
+            externalScope = backgroundScope
+        )
+        runCurrent()
+        // Clear any pending debounced job; verify SyncRunPreferences was NOT forced back to unfinished=true
+        val runState = prefs.read(owner)
+        assertFalse(runState.unfinished)
+        assertEquals(now, runState.confirmedAt)
+    }
+
+    @Test
+    fun `performSync checks isCloudAuthorized and returns terminal error when refresh fails with AuthState Error`() = runTest {
+        val terminalAuthRepo = object : AuthRepository {
+            private val _state = MutableStateFlow<AuthState>(AuthState.Authenticated("owner-1", "a@b.com"))
+            override val authState: StateFlow<AuthState> = _state.asStateFlow()
+            override suspend fun getOwnerId(): String = "owner-1"
+            override suspend fun isCloudAuthorized(ownerId: String): Boolean = false
+            override suspend fun signIn(email: String, password: String): Result<String> = Result.failure(IllegalStateException())
+            override suspend fun signUpOwner(email: String, password: String): Result<String> = Result.failure(IllegalStateException())
+            override suspend fun signOut(): Result<Unit> = Result.success(Unit)
+            override suspend fun refreshSession(): Result<Unit> {
+                _state.value = AuthState.Error("Sign in again to synchronize")
+                return Result.failure(com.farmeraccounts.domain.repository.AuthFailure(com.farmeraccounts.domain.repository.AuthFailureCode.REAUTHENTICATION_REQUIRED))
+            }
+        }
+        val dummyClient = io.github.jan.supabase.createSupabaseClient("https://example.supabase.co", "anon-key") {}
+        val processor = OutboxSyncProcessor(db, dummyClient)
+        val hydration = CloudHydrationManager(db, dummyClient, context)
+        db.outboxDao().insert(OutboxEntity(entityType = "CUSTOMER", entityId = "c1", operationType = "INSERT"))
+
+        val syncManager = SyncManager(
+            context = context,
+            database = db,
+            authRepository = terminalAuthRepo,
+            outboxSyncProcessor = processor,
+            cloudHydrationManager = hydration,
+            supabaseClient = dummyClient,
+            externalScope = backgroundScope
+        )
+        val result = syncManager.performSync()
+        assertFalse(result.isSuccess)
+        assertFalse(result.shouldRetry)
+        assertEquals("Sign in again to synchronize", result.summary)
+        // Outbox item must NOT be marked FAILED by OutboxSyncProcessor
+        assertEquals(1, db.outboxDao().getPendingCount())
+        assertEquals(0, db.outboxDao().getFailedCount())
+    }
 }

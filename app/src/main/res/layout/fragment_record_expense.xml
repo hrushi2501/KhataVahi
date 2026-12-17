@@ -3,7 +3,6 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background"
     android:fillViewport="true">
 
     <LinearLayout
@@ -39,6 +38,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="@dimen/min_touch_target"
+                android:hint="@string/select_expense_category"
                 android:inputType="none"
                 android:textColor="@color/text_primary"
                 android:textSize="@dimen/text_size_body" />
@@ -63,6 +63,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="@dimen/min_touch_target"
+                android:hint="@string/optional_tractor"
                 android:inputType="none"
                 android:textColor="@color/text_primary"
                 android:textSize="@dimen/text_size_body" />
@@ -165,7 +166,7 @@
             android:layout_marginTop="@dimen/spacing_xlarge"
             android:backgroundTint="@color/expense_red"
             android:text="@string/btn_save_expense"
-            android:textColor="@color/on_primary" />
+            android:textColor="@color/on_expense_red" />
 
     </LinearLayout>
 

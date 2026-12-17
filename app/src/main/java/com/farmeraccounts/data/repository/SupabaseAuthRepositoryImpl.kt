@@ -11,6 +11,7 @@ import com.farmeraccounts.domain.repository.AuthState
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.exceptions.RestException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,11 +46,11 @@ class SupabaseAuthRepositoryImpl(context: Context, private val supabaseClient: S
                 if (owner != null) _authState.value = AuthState.Offline(owner, email.orEmpty())
                 val auth = supabaseClient?.auth ?: return@withLock
                 withTimeoutOrNull(10_000) { auth.awaitInitialization() }
-                if (!preferences.enabled()) return@withLock
                 if ((auth.sessionManager as? EncryptedSessionManager)?.storageUnavailable == true) {
                     _authState.value = AuthState.Error(AuthFailure(AuthFailureCode.SECURE_STORAGE).message.orEmpty())
                     return@withLock
                 }
+                if (!preferences.enabled()) return@withLock
                 val session = auth.currentSessionOrNull()
                 val user = session?.user
                 val binding = ledgerPreferences.boundOwner()
@@ -169,10 +170,25 @@ class SupabaseAuthRepositoryImpl(context: Context, private val supabaseClient: S
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
+                val isTerminalRevocation = when (failure) {
+                    is AuthFailure -> failure.code in setOf(
+                        AuthFailureCode.REAUTHENTICATION_REQUIRED,
+                        AuthFailureCode.OWNER_MISMATCH,
+                        AuthFailureCode.SECURE_STORAGE
+                    )
+                    is RestException -> failure.statusCode in setOf(400, 401, 403) ||
+                        failure.error.contains("invalid_grant", ignoreCase = true) ||
+                        (failure.message?.contains("invalid_grant", ignoreCase = true) == true)
+                    else -> failure.message?.contains("invalid_grant", ignoreCase = true) == true
+                }
                 val safe = failure as? AuthFailure ?: AuthFailure(AuthFailureCode.REAUTHENTICATION_REQUIRED)
-                val (owner, email) = preferences.identity()
-                _authState.value = if (preferences.enabled() && owner != null) AuthState.Offline(owner, email.orEmpty())
-                    else AuthState.Unauthenticated
+                if (isTerminalRevocation) {
+                    _authState.value = AuthState.Error(safe.message.orEmpty())
+                } else {
+                    val (owner, email) = preferences.identity()
+                    _authState.value = if (preferences.enabled() && owner != null) AuthState.Offline(owner, email.orEmpty())
+                        else AuthState.Unauthenticated
+                }
                 Result.failure(safe)
             }
         }

@@ -6,7 +6,6 @@
     <dimen name="list_item_min_height">64dp</dimen>
 
     <!-- Typography (min 18sp body text per project rules) -->
-    <dimen name="text_size_caption">14sp</dimen>
     <dimen name="text_size_secondary">18sp</dimen>
     <dimen name="text_size_body">18sp</dimen>
     <dimen name="text_size_subtitle">20sp</dimen>
@@ -25,10 +24,6 @@
     <dimen name="card_corner_radius">12dp</dimen>
     <dimen name="card_stroke_width">1.5dp</dimen>
     <dimen name="screen_gutter">16dp</dimen>
-    <dimen name="section_gap">24dp</dimen>
-    <dimen name="field_gap">16dp</dimen>
     <dimen name="nested_outer_radius">24dp</dimen>
-    <dimen name="nested_inset">16dp</dimen>
-    <dimen name="nested_inner_radius">8dp</dimen>
 </resources>
 

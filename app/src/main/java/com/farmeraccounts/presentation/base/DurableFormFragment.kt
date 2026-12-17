@@ -8,7 +8,9 @@ import android.widget.EditText
 import android.widget.Toast
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.room.withTransaction
 import com.farmeraccounts.FarmerAccountsApp
 import com.farmeraccounts.R
@@ -18,6 +20,7 @@ import com.farmeraccounts.navigation.Navigator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.*
 import java.util.UUID
@@ -34,6 +37,7 @@ abstract class DurableFormFragment : Fragment() {
     private var actionId: String? = null
     private var restoredActionId: String? = null
     private var completing = false
+    private var pendingFinish = false
     private var draftRevision = 0L
     private val database get() = (requireActivity().application as FarmerAccountsApp).container.database
     private val draftKey get() = "$draftKind:${draftEntityId.orEmpty()}"
@@ -47,6 +51,7 @@ abstract class DurableFormFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         draftReady = false
         completing = false
+        pendingFinish = false
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val db = database
@@ -62,7 +67,7 @@ abstract class DurableFormFragment : Fragment() {
                 }
                 actionId = saved.second
                 bindDraftAction(requireNotNull(actionId))
-                if (db.actionReceiptDao().get(requireNotNull(actionId)) != null) {
+                if (pendingFinish || db.actionReceiptDao().get(requireNotNull(actionId)) != null) {
                     finishSavedDraft()
                     return@launch
                 }
@@ -124,16 +129,26 @@ abstract class DurableFormFragment : Fragment() {
 
     protected fun finishSavedDraft() {
         if (completing) return
+        val id = actionId
+        if (id == null) {
+            pendingFinish = true
+            return
+        }
         completing = true
+        pendingFinish = false
         draftReady = false
         val db = database
-        val id = actionId ?: return
         viewLifecycleOwner.lifecycleScope.launch {
             db.withTransaction {
                 if (db.draftDao().get(draftKey)?.actionId == id) db.draftDao().delete(draftKey)
             }
-            Toast.makeText(requireContext(), R.string.saved_on_phone, Toast.LENGTH_SHORT).show()
-            (activity as? Navigator)?.navigateBack()
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                if (isAdded && !isStateSaved) {
+                    Toast.makeText(requireContext(), R.string.saved_on_phone, Toast.LENGTH_SHORT).show()
+                    (activity as? Navigator)?.navigateBack()
+                }
+                this@launch.cancel()
+            }
         }
     }
 

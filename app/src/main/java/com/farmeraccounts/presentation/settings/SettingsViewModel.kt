@@ -45,10 +45,10 @@ class SettingsViewModel(
     fun toggleDarkMode(enabled: Boolean) {
         val newMode = if (enabled) ThemeMode.DARK else ThemeMode.LIGHT
         viewModelScope.launch {
+            // Persist to DataStore before applying night mode so recreation reads the updated preference
+            themePreferencesRepository.setThemeMode(newMode)
             // Apply immediately per project rules
             AppCompatDelegate.setDefaultNightMode(newMode.nightMode)
-            // Persist to DataStore
-            themePreferencesRepository.setThemeMode(newMode)
         }
     }
 

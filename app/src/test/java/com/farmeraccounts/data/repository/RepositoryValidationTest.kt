@@ -58,7 +58,7 @@ class RepositoryValidationTest {
         } finally { db.close() }
     }
 
-    @Test fun settledBillRejectsDirectLegacyCorrectionAndDeletion() = runBlocking {
+    @Test fun routineBillAllowsAtomicTombstoneWhileAdjustedOrNonRoutineBillRejectsLegacyMutation() = runBlocking {
         val db = database()
         try {
             val repository = ExpenseRepositoryImpl(db)
@@ -66,12 +66,72 @@ class RepositoryValidationTest {
             val before = db.outboxDao().getUnconfirmedCount()
             val auditBefore = count(db, "audit_logs")
             val eventsBefore = db.farmDao().events("e")
-            assertRejected { repository.updateExpense(expense(200), "Corrected bill") }
-            assertRejected { repository.softDeleteExpense("e", "Cancelled") }
+            assertRejectedState { repository.updateExpense(expense(200), "Corrected bill") }
             assertEquals(100L, db.expenseDao().getById("e")!!.amountPaise)
             assertEquals(before, db.outboxDao().getUnconfirmedCount())
             assertEquals(auditBefore, count(db, "audit_logs"))
             assertEquals(eventsBefore, db.farmDao().events("e"))
+
+            // Routine bill with no external payments/reversals/adjustments can be tombstoned atomically.
+            repository.softDeleteExpense("e", "Cancelled routine bill")
+            assertTrue(db.expenseDao().getByIdIncludeDeleted("e")!!.isDeleted)
+            assertTrue(db.farmDao().details("e")!!.isDeleted)
+            assertTrue(db.farmDao().allocations("e").all { it.isDeleted })
+            assertTrue(db.farmDao().events("e").all { it.isDeleted })
+            assertTrue(db.farmDao().paymentAllocations("e").all { it.isDeleted })
+            assertTrue(count(db, "deleted_logs", "entity_type = 'EXPENSE' AND entity_id = 'e'") == 1L)
+            assertTrue(count(db, "immutable_operations", "operation = 'DELETE'") >= 5L)
+
+            // Bill with an external payment or non-routine cost class throws IllegalStateException.
+            val farmRepo = com.farmeraccounts.data.farm.FarmRepository(db)
+            farmRepo.createBill(
+                com.farmeraccounts.domain.model.MutationContext(java.util.UUID.randomUUID().toString()),
+                com.farmeraccounts.domain.farm.CreateBillCommand(
+                    id = "e2",
+                    category = ExpenseCategory.DIESEL,
+                    amountPaise = 500L,
+                    date = 1L,
+                    allocations = listOf(
+                        com.farmeraccounts.domain.farm.BillAllocation(
+                            purpose = com.farmeraccounts.domain.farm.ExpensePurpose.OWN_FARM.name,
+                            amountPaise = 500L
+                        )
+                    ),
+                    paidNowPaise = 0L,
+                    costClass = com.farmeraccounts.domain.farm.CostClass.IMPROVEMENT
+                )
+            )
+            assertRejectedState { repository.softDeleteExpense("e2", "Cannot delete asset bill") }
+            assertFalse(db.expenseDao().getByIdIncludeDeleted("e2")!!.isDeleted)
+        } finally { db.close() }
+    }
+
+    @Test fun tractorRepositoryAuditsUpdatesAndBlocksDeletionWhenReferenced() = runBlocking {
+        val db = database()
+        try {
+            val repo = TractorRepositoryImpl(db)
+            val tractor = com.farmeraccounts.domain.model.Tractor(
+                id = "t1",
+                displayName = "Swaraj 744",
+                type = com.farmeraccounts.domain.model.TractorType.BIG
+            )
+            repo.addTractor(tractor)
+            assertEquals(1L, count(db, "outbox", "entity_type = 'AUDIT_LOG'"))
+
+            assertRejected { repo.updateTractor(tractor.copy(displayName = "Updated"), " ") }
+            repo.updateTractor(tractor.copy(displayName = "Swaraj 855"), "Model correction")
+            assertEquals(2L, db.tractorDao().getById("t1")!!.version)
+            assertEquals(2L, count(db, "outbox", "entity_type = 'AUDIT_LOG'"))
+            db.openHelper.readableDatabase.query("SELECT reason FROM immutable_operations WHERE entity_type = 'TRACTOR' AND operation = 'UPDATE'").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("Model correction", it.getString(0))
+            }
+
+            // Reference in expense_allocations blocks softDeleteTractor.
+            db.expenseDao().insert(com.farmeraccounts.data.local.db.entity.ExpenseEntity(id = "e-ref", category = "DIESEL", amountPaise = 100L, expenseDate = 1L))
+            db.farmDao().insertAllocation(com.farmeraccounts.data.farm.ExpenseAllocationEntity(id = "alloc-ref", expenseId = "e-ref", purpose = "TRACTOR_BUSINESS", amountPaise = 100L, tractorId = "t1"))
+            assertRejected { repo.softDeleteTractor("t1", "No longer owned") }
+            assertFalse(db.tractorDao().getByIdIncludeDeleted("t1")!!.isDeleted)
         } finally { db.close() }
     }
 
@@ -93,6 +153,9 @@ class RepositoryValidationTest {
     private fun expense(amount: Long) = Expense("e", category = ExpenseCategory.DIESEL, amountPaise = amount, expenseDate = 1L)
     private suspend fun assertRejected(action: suspend () -> Unit) {
         try { action(); fail("Invalid write must be rejected") } catch (_: IllegalArgumentException) { }
+    }
+    private suspend fun assertRejectedState(action: suspend () -> Unit) {
+        try { action(); fail("Invalid state write must be rejected") } catch (_: IllegalStateException) { }
     }
     private fun count(db: AppDatabase, table: String, where: String = "1 = 1"): Long =
         db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM $table WHERE $where").use { it.moveToFirst(); it.getLong(0) }
