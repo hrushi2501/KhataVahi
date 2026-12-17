@@ -90,25 +90,19 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSubmitAuth"
+        style="@style/Widget.FarmerAccounts.Button.Primary"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_medium"
-        android:minHeight="@dimen/button_height"
-        android:text="@string/btn_sign_in"
-        android:textSize="@dimen/text_size_body"
-        android:textStyle="bold"
-        app:cornerRadius="@dimen/card_corner_radius" />
+        android:layout_marginTop="@dimen/element_spacing"
+        android:text="@string/btn_sign_in" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnCancelAuth"
-        style="@style/Widget.Material3.Button.TextButton"
+        style="@style/Widget.FarmerAccounts.Button.Outlined"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_micro"
-        android:minHeight="@dimen/min_touch_target"
-        android:text="@string/btn_cancel"
-        android:textColor="@color/text_secondary"
-        android:textSize="@dimen/text_size_body" />
+        android:layout_marginTop="@dimen/spacing_small"
+        android:text="@string/btn_cancel" />
 
 </LinearLayout>
 

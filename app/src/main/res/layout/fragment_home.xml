@@ -10,95 +10,123 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="@dimen/spacing_medium">
+        android:paddingStart="@dimen/screen_padding_horizontal"
+        android:paddingTop="@dimen/screen_padding_vertical"
+        android:paddingEnd="@dimen/screen_padding_horizontal"
+        android:paddingBottom="@dimen/screen_padding_vertical">
 
         <TextView
             android:id="@+id/tvHomeStatus"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="18sp"
-            android:textColor="@color/text_primary"
             android:accessibilityLiveRegion="polite"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Body"
             android:visibility="gone" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRetryHome"
+            style="@style/Widget.FarmerAccounts.Button.Primary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="56dp"
-            android:textSize="18sp"
+            android:layout_marginTop="@dimen/element_spacing"
             android:visibility="gone" />
 
-        <TextView android:id="@+id/tvHomeModeLabel" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textSize="18sp" android:textColor="@color/text_primary" android:text="@string/home_mode_label" android:labelFor="@id/spHomeMode" />
-        <Spinner android:id="@+id/spHomeMode" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:minHeight="56dp" />
-        <TextView android:id="@+id/tvFarmModeSummary" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:padding="16dp" android:textSize="18sp" android:textColor="@color/text_primary" android:visibility="gone" />
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnMyFarm"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="56dp"
-            android:textSize="18sp"
-            android:text="@string/farm_title" />
-
-        <include android:id="@+id/skeletonLoading" layout="@layout/layout_loading_skeleton"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" />
-
-        <TextView android:id="@+id/tvHistoryIncomplete"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:padding="16dp" android:text="@string/history_incomplete"
-            android:textSize="18sp" android:textColor="@color/text_primary"
-            android:accessibilityLiveRegion="polite" android:visibility="gone" />
-
-        <!-- One quiet glass-like header. Financial cards remain opaque. -->
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:padding="16dp"
-            android:background="@drawable/bg_glass_header" android:elevation="1dp">
-        <!-- Farmer Greeting Header -->
         <TextView
-            android:id="@+id/tvGreeting"
+            android:id="@+id/tvHomeModeLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/greeting_farmer"
-            android:textColor="@color/primary"
-            android:textSize="@dimen/text_size_headline"
+            android:labelFor="@id/spHomeMode"
+            android:text="@string/home_mode_label"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Body"
             android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/tvSubtitle"
+        <com.farmeraccounts.presentation.base.CustomDropdown
+            android:id="@+id/spHomeMode"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="@string/dashboard_subtitle"
-            android:textColor="@color/text_secondary"
-            android:textSize="@dimen/text_size_secondary" />
+            android:layout_marginTop="@dimen/label_to_input_spacing" />
+
+        <TextView
+            android:id="@+id/tvFarmModeSummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/card_spacing"
+            android:background="@color/display_highlight_surface"
+            android:padding="@dimen/card_padding"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Body"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMyFarm"
+            style="@style/Widget.FarmerAccounts.Button.Tonal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:text="@string/farm_title" />
+
+        <include
+            android:id="@+id/skeletonLoading"
+            layout="@layout/layout_loading_skeleton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvHistoryIncomplete"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:accessibilityLiveRegion="polite"
+            android:background="@color/display_surface"
+            android:padding="@dimen/card_padding"
+            android:text="@string/history_incomplete"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Body"
+            android:visibility="gone" />
+
+        <!-- Farmer Greeting Header (flat display text, not a card) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_spacing"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvGreeting"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/greeting_farmer"
+                android:textAppearance="@style/TextAppearance.FarmerAccounts.Headline"
+                android:textColor="@color/primary" />
+
+            <TextView
+                android:id="@+id/tvSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_micro"
+                android:text="@string/dashboard_subtitle"
+                android:textAppearance="@style/TextAppearance.FarmerAccounts.Secondary" />
 
         </LinearLayout>
 
-        <!-- Outstanding Due Highlight Card -->
+        <!-- Outstanding Due Highlight Display Division -->
         <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.FarmerAccounts.Card.Display.Highlight"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_medium"
-            app:cardBackgroundColor="@color/surface"
-            app:cardCornerRadius="@dimen/card_corner_radius"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/primary"
-            app:strokeWidth="2dp">
+            android:layout_marginTop="@dimen/card_spacing">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="@dimen/spacing_medium">
+                android:padding="@dimen/card_padding">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/metric_outstanding"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="@dimen/text_size_body"
+                    android:textAppearance="@style/TextAppearance.FarmerAccounts.Secondary"
                     android:textStyle="bold" />
 
                 <!-- Large Readable Amount (32sp bold) -->
@@ -108,17 +136,15 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/spacing_small"
                     android:text="@string/default_zero_rupees"
-                    android:textColor="@color/income_green"
-                    android:textSize="@dimen/text_size_large_number"
-                    android:textStyle="bold" />
+                    android:textAppearance="@style/TextAppearance.FarmerAccounts.LargeNumber"
+                    android:textColor="@color/income_green" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="@dimen/spacing_micro"
                     android:text="@string/card_balance_note"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="@dimen/text_size_body" />
+                    android:textAppearance="@style/TextAppearance.FarmerAccounts.Secondary" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -127,40 +153,33 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_small"
             android:orientation="vertical">
 
             <!-- Work Revenue -->
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.FarmerAccounts.Card.Display"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/spacing_micro"
-
-                app:cardBackgroundColor="@color/surface"
-                app:cardCornerRadius="@dimen/card_corner_radius"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/card_stroke"
-                app:strokeWidth="1dp">
+                android:layout_marginTop="@dimen/card_spacing">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="@dimen/spacing_medium">
+                    android:padding="@dimen/card_padding">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/metric_work_revenue"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="@dimen/text_size_body"
+                        android:textAppearance="@style/TextAppearance.FarmerAccounts.Secondary"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/tvTotalRevenue"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="@dimen/spacing_micro"
                         android:text="@string/default_zero_rupees"
                         android:textColor="@color/text_primary"
                         android:textSize="@dimen/text_size_title"
@@ -171,35 +190,29 @@
 
             <!-- Payments Received -->
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.FarmerAccounts.Card.Display"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_small"
-
-                app:cardBackgroundColor="@color/surface"
-                app:cardCornerRadius="@dimen/card_corner_radius"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/card_stroke"
-                app:strokeWidth="1dp">
+                android:layout_marginTop="@dimen/card_spacing">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="@dimen/spacing_medium">
+                    android:padding="@dimen/card_padding">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/metric_payments_received"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="@dimen/text_size_body"
+                        android:textAppearance="@style/TextAppearance.FarmerAccounts.Secondary"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/tvTotalPayments"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="@dimen/spacing_micro"
                         android:text="@string/default_zero_rupees"
                         android:textColor="@color/primary"
                         android:textSize="@dimen/text_size_title"
@@ -214,40 +227,33 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_small"
             android:orientation="vertical">
 
             <!-- Customer Advances -->
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.FarmerAccounts.Card.Display"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/spacing_micro"
-
-                app:cardBackgroundColor="@color/surface"
-                app:cardCornerRadius="@dimen/card_corner_radius"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/card_stroke"
-                app:strokeWidth="1dp">
+                android:layout_marginTop="@dimen/card_spacing">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="@dimen/spacing_medium">
+                    android:padding="@dimen/card_padding">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/metric_advances"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="@dimen/text_size_body"
+                        android:textAppearance="@style/TextAppearance.FarmerAccounts.Secondary"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/tvTotalAdvances"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="@dimen/spacing_micro"
                         android:text="@string/default_zero_rupees"
                         android:textColor="@color/text_primary"
                         android:textSize="@dimen/text_size_title"
@@ -258,35 +264,29 @@
 
             <!-- Total Expenses -->
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.FarmerAccounts.Card.Display"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_small"
-
-                app:cardBackgroundColor="@color/surface"
-                app:cardCornerRadius="@dimen/card_corner_radius"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/card_stroke"
-                app:strokeWidth="1dp">
+                android:layout_marginTop="@dimen/card_spacing">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="@dimen/spacing_medium">
+                    android:padding="@dimen/card_padding">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/metric_expenses"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="@dimen/text_size_body"
+                        android:textAppearance="@style/TextAppearance.FarmerAccounts.Secondary"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/tvTotalExpenses"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="@dimen/spacing_micro"
                         android:text="@string/default_zero_rupees"
                         android:textColor="@color/expense_red"
                         android:textSize="@dimen/text_size_title"
@@ -301,71 +301,53 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_medium"
+            android:layout_marginTop="@dimen/section_spacing"
             android:text="@string/quick_actions_title"
-            android:textColor="@color/text_secondary"
-            android:textSize="@dimen/text_size_body"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.SectionTitle"
+            android:textColor="@color/text_secondary" />
 
-        <!-- Primary Add Work Button (Min 56dp height) -->
+        <!-- Primary Add Work Button -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnAddWork"
-            style="@style/Widget.FarmerAccounts.Button"
+            style="@style/Widget.FarmerAccounts.Button.Primary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_small"
-            android:backgroundTint="@color/primary"
+            android:layout_marginTop="@dimen/element_spacing"
             android:text="@string/action_add_work"
-            android:textColor="@color/on_primary"
             app:icon="@drawable/ic_add"
             app:iconGravity="textStart"
-            app:iconPadding="@dimen/spacing_small"
-            app:iconTint="@color/on_primary" />
+            app:iconPadding="@dimen/spacing_small" />
 
-        <!-- Horizontal Quick Action Buttons -->
+        <!-- Secondary Quick Action Buttons -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_small"
             android:orientation="vertical">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAddPayment"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/Widget.FarmerAccounts.Button.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/spacing_micro"
-
-                android:minHeight="@dimen/button_height"
+                android:layout_marginTop="@dimen/element_spacing"
                 android:text="@string/action_add_payment"
-                android:textColor="@color/primary"
-                android:textSize="@dimen/text_size_secondary"
-                android:textStyle="bold"
-                app:cornerRadius="@dimen/card_corner_radius"
                 app:icon="@drawable/ic_payment"
                 app:iconGravity="textStart"
-                app:iconTint="@color/primary"
-                app:strokeColor="@color/primary"
-                app:strokeWidth="1.5dp" />
+                app:iconPadding="@dimen/spacing_small" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAddExpense"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/Widget.FarmerAccounts.Button.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_small"
-
-                android:minHeight="@dimen/button_height"
+                android:layout_marginTop="@dimen/element_spacing"
                 android:text="@string/action_add_expense"
                 android:textColor="@color/expense_red"
-                android:textSize="@dimen/text_size_secondary"
-                android:textStyle="bold"
-                app:cornerRadius="@dimen/card_corner_radius"
                 app:icon="@drawable/ic_expense"
                 app:iconGravity="textStart"
+                app:iconPadding="@dimen/spacing_small"
                 app:iconTint="@color/expense_red"
-                app:strokeColor="@color/expense_red"
-                app:strokeWidth="1.5dp" />
+                app:strokeColor="@color/expense_red" />
 
         </LinearLayout>
 
@@ -373,29 +355,27 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_large"
+            android:layout_marginTop="@dimen/section_spacing"
             android:text="@string/recent_activity_title"
-            android:textColor="@color/text_secondary"
-            android:textSize="@dimen/text_size_body"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.SectionTitle"
+            android:textColor="@color/text_secondary" />
 
         <TextView
             android:id="@+id/tvEmptyActivity"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_medium"
+            android:layout_marginTop="@dimen/element_spacing"
             android:gravity="center"
-            android:padding="@dimen/screen_gutter"
+            android:padding="@dimen/card_padding"
             android:text="@string/no_recent_activity"
-            android:textColor="@color/text_secondary"
-            android:textSize="@dimen/text_size_body"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Secondary"
             android:visibility="gone" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvRecentActivity"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_small"
+            android:layout_marginTop="@dimen/element_spacing"
             android:nestedScrollingEnabled="false" />
 
     </LinearLayout>

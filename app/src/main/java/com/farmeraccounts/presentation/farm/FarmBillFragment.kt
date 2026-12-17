@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import androidx.lifecycle.lifecycleScope
 import com.farmeraccounts.FarmerAccountsApp
 import com.farmeraccounts.R
@@ -19,6 +18,7 @@ import com.farmeraccounts.databinding.FragmentFarmBillBinding
 import com.farmeraccounts.domain.farm.*
 import com.farmeraccounts.domain.model.*
 import com.farmeraccounts.navigation.Navigator
+import com.farmeraccounts.presentation.base.CustomDropdown
 import com.farmeraccounts.presentation.base.DurableFormFragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -54,12 +54,14 @@ class FarmBillFragment : DurableFormFragment() {
     override fun onViewCreated(view: View, state: Bundle?) {
         val b=requireNotNull(binding)
         (activity as? Navigator)?.setToolbarTitle(getString(R.string.farm_new_bill))
-        fun choices(spinner: android.widget.Spinner, labels: List<String>) { spinner.adapter=ArrayAdapter(requireContext(),android.R.layout.simple_spinner_dropdown_item,labels) }
-        choices(b.spPurpose,listOf(text("મારું ખેતર", "My farm"), text("ટ્રેક્ટર કામ", "Tractor work"),text("સાંઝો ખર્ચ", "Shared")))
-        choices(b.spCategory,ExpenseCategory.entries.map { it.bilingualTitle() })
-        choices(b.spCostClass,listOf(text("સામાન્ય ખર્ચ", "Routine cost"),text("સુધારણા", "Improvement")))
-        choices(b.spPaidStatus,listOf(text("હમણાં ચૂકવેલ", "Paid now"),text("થોડું ચૂકવેલ", "Partly paid"),text("પછી ચૂકવવું", "Pay later")))
-        choices(b.spPaymentMethod,PaymentMethod.entries.map { it.bilingualTitle() })
+        fun choices(dropdown: CustomDropdown, labels: List<String>, selected: Int = dropdown.selectedItemPosition.takeIf { it in labels.indices } ?: 0) {
+            dropdown.setItems(labels, selected)
+        }
+        choices(b.spPurpose,listOf(text("મારું ખેતર", "My farm"), text("ટ્રેક્ટર કામ", "Tractor work"),text("સાંઝો ખર્ચ", "Shared")), 0)
+        choices(b.spCategory,ExpenseCategory.entries.map { it.bilingualTitle() }, 0)
+        choices(b.spCostClass,listOf(text("સામાન્ય ખર્ચ", "Routine cost"),text("સુધારણા", "Improvement")), 0)
+        choices(b.spPaidStatus,listOf(text("હમણાં ચૂકવેલ", "Paid now"),text("થોડું ચૂકવેલ", "Partly paid"),text("પછી ચૂકવવું", "Pay later")), 0)
+        choices(b.spPaymentMethod,PaymentMethod.entries.map { it.bilingualTitle() }, 0)
         if(b.etBillDate.text.isNullOrEmpty()) b.etBillDate.setText(LocalDate.now(ZoneId.of("Asia/Kolkata")).toString())
         b.etBillDate.isFocusable = false
         b.etBillDate.isClickable = true
@@ -94,16 +96,13 @@ class FarmBillFragment : DurableFormFragment() {
                 b.tvFarmSaveError.visibility = View.VISIBLE
             } else if (!referenceFailed) b.tvFarmSaveError.visibility = View.GONE
         }
-        fun <T> listen(spinner: android.widget.Spinner, rows: () -> List<T>, getId: (T) -> String, current: () -> String?, change: (String?) -> Unit) {
-            spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
-                override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
-                    if (updatingChoices) return
-                    // The extra final row represents an unavailable prior choice.
-                    val list = rows()
-                    val next = ReferenceSelection.idAt(position, list.map(getId), current())
-                    change(next); updateSave()
-                }
+        fun <T> listen(dropdown: CustomDropdown, rows: () -> List<T>, getId: (T) -> String, current: () -> String?, change: (String?) -> Unit) {
+            dropdown.setOnItemSelectedListener { position, _ ->
+                if (updatingChoices) return@setOnItemSelectedListener
+                // The extra final row represents an unavailable prior choice.
+                val list = rows()
+                val next = ReferenceSelection.idAt(position, list.map(getId), current())
+                change(next); updateSave()
             }
         }
         listen(b.spField, { fields }, { it.id }, { savedField }) { savedField = it }
@@ -126,12 +125,9 @@ class FarmBillFragment : DurableFormFragment() {
                     fields = newFields; seasons = newSeasons; tractors = newTractors
                     updatingChoices = true
                     try {
-                        choices(b.spField, labels(fields.map { it.name }, savedField, fields.map { it.id }))
-                        choices(b.spSeason, labels(seasons.map { it.name }, savedSeason, seasons.map { it.id }))
-                        choices(b.spTractor, labels(tractors.map { localizedTractorName(it.displayName) }, savedTractor, tractors.map { it.id }))
-                        b.spField.setSelection(ReferenceSelection.position(savedField, fields.map { it.id }))
-                        b.spSeason.setSelection(ReferenceSelection.position(savedSeason, seasons.map { it.id }))
-                        b.spTractor.setSelection(ReferenceSelection.position(savedTractor, tractors.map { it.id }))
+                        choices(b.spField, labels(fields.map { it.name }, savedField, fields.map { it.id }), ReferenceSelection.position(savedField, fields.map { it.id }))
+                        choices(b.spSeason, labels(seasons.map { it.name }, savedSeason, seasons.map { it.id }), ReferenceSelection.position(savedSeason, seasons.map { it.id }))
+                        choices(b.spTractor, labels(tractors.map { localizedTractorName(it.displayName) }, savedTractor, tractors.map { it.id }), ReferenceSelection.position(savedTractor, tractors.map { it.id }))
                     } finally { updatingChoices = false }
                     referencesLoading = false; referenceFailed = false
                     showReferenceStatus(false, false) { referenceRetry.value++ }; updateSave()

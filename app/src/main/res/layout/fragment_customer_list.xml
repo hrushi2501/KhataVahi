@@ -8,7 +8,10 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="@dimen/spacing_medium">
+        android:paddingStart="@dimen/screen_padding_horizontal"
+        android:paddingTop="@dimen/screen_padding_vertical"
+        android:paddingEnd="@dimen/screen_padding_horizontal"
+        android:paddingBottom="@dimen/screen_padding_vertical">
 
         <!-- Search Bar with >= 56dp Touch Target -->
         <com.google.android.material.textfield.TextInputLayout
@@ -29,17 +32,22 @@
                 android:id="@+id/etSearch"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="@dimen/min_touch_target"
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:maxLines="1"
+                android:minHeight="@dimen/min_touch_target"
                 android:textColor="@color/text_primary"
-                android:textSize="@dimen/text_size_secondary" />
+                android:textSize="@dimen/text_size_body" />
 
         </com.google.android.material.textfield.TextInputLayout>
 
-        <include android:id="@+id/skeletonLoading" layout="@layout/layout_loading_skeleton"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" />
+        <include
+            android:id="@+id/skeletonLoading"
+            layout="@layout/layout_loading_skeleton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:visibility="gone" />
 
         <!-- Empty State -->
         <TextView
@@ -50,20 +58,24 @@
             android:gravity="center"
             android:padding="@dimen/spacing_xlarge"
             android:text="@string/empty_customers"
-            android:textColor="@color/text_secondary"
-            android:textSize="@dimen/text_size_body"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Secondary"
             android:visibility="gone" />
 
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnRetryList"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
-            android:text="@string/btn_retry" android:textSize="18sp" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRetryList"
+            style="@style/Widget.FarmerAccounts.Button.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:text="@string/btn_retry"
+            android:visibility="gone" />
 
         <!-- Customer List -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvCustomers"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="@dimen/spacing_small"
+            android:layout_marginTop="@dimen/element_spacing"
             android:layout_weight="1"
             android:clipToPadding="false"
             android:paddingBottom="80dp" />
@@ -78,10 +90,10 @@
         android:layout_gravity="bottom|end"
         android:layout_margin="@dimen/spacing_large"
         android:backgroundTint="@color/primary"
+        android:minHeight="@dimen/button_min_height"
         android:text="@string/btn_add_customer"
         android:textColor="@color/on_primary"
         app:icon="@drawable/ic_add"
         app:iconTint="@color/on_primary" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
-

@@ -11,7 +11,10 @@ import com.farmeraccounts.domain.repository.AuthState
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
+import java.io.IOException
+import java.net.HttpRetryException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -111,7 +114,7 @@ class SupabaseAuthRepositoryImpl(context: Context, private val supabaseClient: S
             } catch (failure: Exception) {
                 preferences.setEnabled(false)
                 clearLocalSessionSafely()
-                val safe = failure as? AuthFailure ?: AuthFailure(AuthFailureCode.SIGN_IN_FAILED)
+                val safe = mapSignInFailure(failure)
                 _authState.value = AuthState.Error(safe.message.orEmpty())
                 Result.failure(safe)
             }
@@ -203,5 +206,32 @@ class SupabaseAuthRepositoryImpl(context: Context, private val supabaseClient: S
 
     private suspend fun clearLocalSessionSafely() {
         try { clearLocalSession() } catch (_: Exception) { /* Authorization gate remains closed. */ }
+    }
+
+    private fun mapSignInFailure(failure: Exception): AuthFailure {
+        if (failure is AuthFailure) return failure
+        val chain = generateSequence<Throwable>(failure) { it.cause }.toList()
+        val retryException = chain.filterIsInstance<HttpRetryException>().firstOrNull()
+        if (retryException != null) {
+            return AuthFailure(
+                if (retryException.responseCode() in setOf(400, 401, 422)) {
+                    AuthFailureCode.INVALID_CREDENTIALS
+                } else {
+                    AuthFailureCode.SIGN_IN_FAILED
+                }
+            )
+        }
+        if (chain.any { it is IOException || it is HttpRequestException }) {
+            return AuthFailure(AuthFailureCode.NETWORK_ERROR)
+        }
+        if (failure is RestException) {
+            val isInvalidCreds = failure.statusCode in setOf(400, 401, 422) ||
+                failure.error.contains("invalid_grant", ignoreCase = true) ||
+                failure.error.contains("invalid_credentials", ignoreCase = true)
+            return AuthFailure(
+                if (isInvalidCreds) AuthFailureCode.INVALID_CREDENTIALS else AuthFailureCode.SIGN_IN_FAILED
+            )
+        }
+        return AuthFailure(AuthFailureCode.SIGN_IN_FAILED)
     }
 }

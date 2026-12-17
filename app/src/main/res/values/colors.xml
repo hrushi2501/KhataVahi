@@ -32,5 +32,23 @@
     <color name="status_chip_bg">#E8F5E9</color>
     <color name="glass_tint">#EEF5EB</color>
     <color name="glass_edge">#B5C8AE</color>
+    <!-- Display & Dropdown Surfaces -->
+    <color name="display_surface">#EFF4EC</color>
+    <color name="display_highlight_surface">#E4F1E5</color>
+    <color name="dropdown_selected_bg">@color/primary_container</color>
+    <color name="dropdown_border">@color/card_stroke</color>
+
+    <!-- Deterministic Light Theme Tokens for First-Visit Onboarding -->
+    <color name="onboarding_canvas">#F6F8F3</color>
+    <color name="onboarding_card">#FFFFFF</color>
+    <color name="onboarding_primary">#1B5E20</color>
+    <color name="onboarding_on_primary">#FFFFFF</color>
+    <color name="onboarding_primary_container">#C8E6C9</color>
+    <color name="onboarding_on_primary_container">#002105</color>
+    <color name="onboarding_text_primary">#1A1C19</color>
+    <color name="onboarding_text_secondary">#494E46</color>
+    <color name="onboarding_divider">#E0E3DA</color>
+    <color name="onboarding_outline">#7A8475</color>
+    <color name="onboarding_error">#B71C1C</color>
 </resources>
 

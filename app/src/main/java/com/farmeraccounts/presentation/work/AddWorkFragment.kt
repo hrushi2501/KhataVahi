@@ -8,7 +8,6 @@ import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import android.widget.Toast
 import com.farmeraccounts.presentation.base.DurableFormFragment
 import kotlinx.serialization.json.*
@@ -101,32 +100,23 @@ class AddWorkFragment : DurableFormFragment() {
     private fun setupStaticDropdowns() {
         // Work Types
         val workTypes = WorkType.entries.toTypedArray()
-        val workTypeLabels = workTypes.map { it.bilingualTitle() }
-        val workAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, workTypeLabels)
-        binding.actvWorkType.setAdapter(workAdapter)
-        binding.actvWorkType.setText(selectedWorkType.bilingualTitle(), false)
-        binding.actvWorkType.setOnItemClickListener { _, _, position, _ ->
+        binding.ddWorkType.setItems(workTypes.map { it.bilingualTitle() }, workTypes.indexOf(selectedWorkType).coerceAtLeast(0))
+        binding.ddWorkType.setOnItemSelectedListener { position, _ ->
             selectedWorkType = workTypes[position]
         }
 
         // Units
         val units = QuantityUnit.entries.toTypedArray()
-        val unitLabels = units.map { it.bilingualTitle() }
-        val unitAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, unitLabels)
-        binding.actvUnit.setAdapter(unitAdapter)
-        binding.actvUnit.setText(selectedUnit.bilingualTitle(), false)
-        binding.actvUnit.setOnItemClickListener { _, _, position, _ ->
+        binding.ddUnit.setItems(units.map { it.bilingualTitle() }, units.indexOf(selectedUnit).coerceAtLeast(0))
+        binding.ddUnit.setOnItemSelectedListener { position, _ ->
             selectedUnit = units[position]
             updateCalculations()
         }
 
         // Payment Methods
         val methods = PaymentMethod.entries.toTypedArray()
-        val methodLabels = methods.map { it.bilingualTitle() }
-        val methodAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, methodLabels)
-        binding.actvPaymentMethod.setAdapter(methodAdapter)
-        binding.actvPaymentMethod.setText(selectedPaymentMethod.bilingualTitle(), false)
-        binding.actvPaymentMethod.setOnItemClickListener { _, _, position, _ ->
+        binding.ddPaymentMethod.setItems(methods.map { it.bilingualTitle() }, methods.indexOf(selectedPaymentMethod).coerceAtLeast(0))
+        binding.ddPaymentMethod.setOnItemSelectedListener { position, _ ->
             selectedPaymentMethod = methods[position]
         }
     }
@@ -256,10 +246,10 @@ class AddWorkFragment : DurableFormFragment() {
                             selectedTractor = data.tractors.find { it.id == wantedTractor }
                             restoredTractorId = wantedTractor
                             if (selectedTractor == null) {
-                                binding.actvTractor.setText("", false)
-                                binding.tilTractor.error = getString(R.string.reference_changed)
-                            } else if (binding.actvTractor.text?.toString() != selectedTractor?.localizedDisplayName()) {
-                                binding.actvTractor.setText(selectedTractor?.localizedDisplayName(), false)
+                                binding.tvTractorError.text = getString(R.string.reference_changed)
+                                binding.tvTractorError.visibility = View.VISIBLE
+                            } else {
+                                binding.tvTractorError.visibility = View.GONE
                             }
                         }
                         // Customers dropdown
@@ -288,20 +278,17 @@ class AddWorkFragment : DurableFormFragment() {
 
                         // Tractors dropdown
                         val tractorLabels = data.tractors.map { it.localizedDisplayName() }
-                        val tractorAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, tractorLabels)
-                        binding.actvTractor.setAdapter(tractorAdapter)
-
                         if (selectedTractor == null && restoredTractorId == null && data.tractors.isNotEmpty()) {
-                            selectedTractor = data.tractors.find { it.id == restoredTractorId }
-                                ?: data.tractors.firstOrNull { it.type == com.farmeraccounts.domain.model.TractorType.BIG }
+                            selectedTractor = data.tractors.firstOrNull { it.type == com.farmeraccounts.domain.model.TractorType.BIG }
                                 ?: data.tractors.first()
-                            binding.actvTractor.setText(selectedTractor?.localizedDisplayName(), false)
                         }
+                        val tractorIndex = data.tractors.indexOfFirst { it.id == selectedTractor?.id }
+                        binding.ddTractor.setItems(tractorLabels, tractorIndex)
 
-                        binding.actvTractor.setOnItemClickListener { _, _, position, _ ->
+                        binding.ddTractor.setOnItemSelectedListener { position, _ ->
                             selectedTractor = data.tractors[position]
                             restoredTractorId = selectedTractor?.id
-                            binding.tilTractor.error = null
+                            binding.tvTractorError.visibility = View.GONE
                         }
                     }
                 }
@@ -324,10 +311,13 @@ class AddWorkFragment : DurableFormFragment() {
             if (firstInvalid == null) firstInvalid = binding.actvCustomer
             getString(R.string.error_choose_customer)
         } else null
-        binding.tilTractor.error = if (selectedTractor == null) {
-            if (firstInvalid == null) firstInvalid = binding.actvTractor
-            getString(R.string.error_choose_tractor)
-        } else null
+        if (selectedTractor == null) {
+            if (firstInvalid == null) firstInvalid = binding.ddTractor
+            binding.tvTractorError.text = getString(R.string.error_choose_tractor)
+            binding.tvTractorError.visibility = View.VISIBLE
+        } else {
+            binding.tvTractorError.visibility = View.GONE
+        }
         binding.tilQuantity.error = if (!FormValidation.positiveQuantity(binding.etQuantity.text?.toString())) {
             if (firstInvalid == null) firstInvalid = binding.etQuantity
             getString(R.string.error_quantity)
@@ -363,8 +353,9 @@ class AddWorkFragment : DurableFormFragment() {
         val tractorKey = if (extras.containsKey("tractorId")) "tractorId" else if (extras.containsKey("tractor")) "tractor" else null
         if (tractorKey != null) {
             restoredTractorId = extras[tractorKey]?.jsonPrimitive?.contentOrNull
-            selectedTractor = viewModel.formData.value.tractors.find { it.id == restoredTractorId }
-            binding.actvTractor.setText(selectedTractor?.localizedDisplayName().orEmpty(), false)
+            val tractors = viewModel.formData.value.tractors
+            selectedTractor = tractors.find { it.id == restoredTractorId }
+            binding.ddTractor.setSelection(tractors.indexOfFirst { it.id == selectedTractor?.id }, notify = false)
         }
         extras["type"]?.jsonPrimitive?.contentOrNull?.let { runCatching { WorkType.valueOf(it) }.getOrNull() }?.let { selectedWorkType = it }
         extras["unit"]?.jsonPrimitive?.contentOrNull?.let { runCatching { QuantityUnit.valueOf(it) }.getOrNull() }?.let { selectedUnit = it }

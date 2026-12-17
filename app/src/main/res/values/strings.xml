@@ -225,4 +225,22 @@
     <string name="recent_activity_subtitle_format">%1$s • %2$s</string>
     <string name="amount_positive_format">+%1$s</string>
     <string name="amount_negative_format">-%1$s</string>
+
+    <!-- First-Visit Onboarding & Sign-In (Gujarati) -->
+    <string name="onboarding_app_name">ખાતાવહી</string>
+    <string name="onboarding_lang_gujarati" translatable="false">ગુજરાતી</string>
+    <string name="onboarding_lang_english" translatable="false">English</string>
+    <string name="onboarding_welcome_title">ખાતાવહીમાં આપનું સ્વાગત છે</string>
+    <string name="onboarding_welcome_subtitle">તમારી ખેતી ખાતાવહી સિંક અને બેકઅપ કરવા સાઇન ઇન કરો</string>
+    <string name="onboarding_btn_sign_in_sync">સાઇન ઇન કરો અને સિંક કરો</string>
+    <string name="onboarding_btn_retry">ફરી પ્રયત્ન કરો</string>
+    <string name="onboarding_signing_in">સાઇન ઇન થઈ રહ્યું છે…</string>
+    <string name="onboarding_restoring_accounts">તમારા ખાતા પાછા લાવી રહ્યા છીએ…</string>
+    <string name="onboarding_error_invalid_email">માન્ય ઈમેલ સરનામું દાખલ કરો</string>
+    <string name="onboarding_error_password_required">પાસવર્ડ દાખલ કરો</string>
+    <string name="onboarding_error_auth_failed">ઈમેલ અથવા પાસવર્ડ ખોટો છે. તપાસીને ફરી પ્રયત્ન કરો.</string>
+    <string name="onboarding_error_offline">ઇન્ટરનેટ ચાલુ નથી. નેટવર્ક ચાલુ કરી ફરી પ્રયત્ન કરો.</string>
+    <string name="onboarding_error_fetch_failed">ક્લાઉડમાંથી ખાતા લાવી શકાયા નથી. ફરી પ્રયત્ન કરો.</string>
+    <string name="onboarding_error_not_configured">ક્લાઉડ સેવા ઉપલબ્ધ નથી. એપ અપડેટ તપાસો.</string>
+    <string name="onboarding_error_owner_mismatch">આ ફોનના ખાતા સાથે જોડાયેલા માલિકના ઈમેલથી સાઇન ઇન કરો.</string>
 </resources>

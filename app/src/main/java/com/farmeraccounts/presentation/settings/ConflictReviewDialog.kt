@@ -5,9 +5,7 @@ import android.app.Dialog
 import android.text.InputType
 import android.view.View
 import android.widget.EditText
-import android.widget.ArrayAdapter
 import android.widget.LinearLayout
-import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
@@ -28,6 +26,7 @@ import com.farmeraccounts.domain.farm.CostClass
 import com.farmeraccounts.domain.farm.LegacyExpensePurpose
 import com.farmeraccounts.domain.model.ExpenseCategory
 import com.farmeraccounts.domain.model.PaymentMethod
+import com.farmeraccounts.presentation.base.CustomDropdown
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -383,9 +382,8 @@ object ConflictReviewDialog {
                     setText(resource); textSize=18f
                     setPadding(0,(8 * resources.displayMetrics.density).toInt(),0,0)
                 }.also { form.addView(it) }
-                fun spinner(values: List<String>) = Spinner(context).apply {
-                    adapter = ArrayAdapter(context,android.R.layout.simple_spinner_dropdown_item,values)
-                    minimumHeight = (56 * resources.displayMetrics.density).toInt()
+                fun dropdown(values: List<String>) = CustomDropdown(context).apply {
+                    setItems(values)
                 }.also { form.addView(it) }
                 fun amountField(hint: Int) = EditText(context).apply {
                     setHint(hint); inputType=InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
@@ -394,33 +392,30 @@ object ConflictReviewDialog {
                 }.also { form.addView(it) }
 
                 label(R.string.legacy_review_cost_class)
-                val classes = spinner(listOf(fragment.getString(R.string.legacy_review_choose),
+                val classes = dropdown(listOf(fragment.getString(R.string.legacy_review_choose),
                     fragment.getString(R.string.legacy_review_routine),fragment.getString(R.string.legacy_review_improvement)))
                 label(R.string.legacy_review_purpose)
-                val purpose = spinner(listOf(fragment.getString(R.string.legacy_review_choose),
+                val purpose = dropdown(listOf(fragment.getString(R.string.legacy_review_choose),
                     fragment.getString(R.string.legacy_review_own_farm),fragment.getString(R.string.legacy_review_tractor_business),
                     fragment.getString(R.string.legacy_review_shared)))
                 label(R.string.legacy_review_tractor)
                 val tractorLabels = listOf(fragment.getString(R.string.legacy_review_choose_tractor)) + tractors.map { localizedSeedTractorName(it.displayName) }
-                val tractor = spinner(tractorLabels)
+                val tractor = dropdown(tractorLabels)
                 val tractorLabel = form.getChildAt(form.childCount - 1 - 1) as TextView
                 label(R.string.legacy_review_tractor_share)
                 val share = amountField(R.string.legacy_review_tractor_share)
                 tractor.visibility=View.GONE; tractorLabel.visibility=View.GONE
                 share.visibility=View.GONE
-                purpose.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-                    override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
-                    override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                        val needsTractor = position == 2 || position == 3
-                        tractor.visibility = if (needsTractor) View.VISIBLE else View.GONE
-                        tractorLabel.visibility = if (needsTractor) View.VISIBLE else View.GONE
-                        share.visibility = if (position == 3) View.VISIBLE else View.GONE
-                    }
+                purpose.setOnItemSelectedListener { position, _ ->
+                    val needsTractor = position == 2 || position == 3
+                    tractor.visibility = if (needsTractor) View.VISIBLE else View.GONE
+                    tractorLabel.visibility = if (needsTractor) View.VISIBLE else View.GONE
+                    share.visibility = if (position == 3) View.VISIBLE else View.GONE
                 }
                 label(R.string.legacy_review_paid_now)
                 val paid = amountField(R.string.legacy_review_paid_now)
                 label(R.string.legacy_review_payment_method)
-                val methods = spinner(listOf(fragment.getString(R.string.legacy_review_choose)) + PaymentMethod.entries.map { it.bilingualTitle() })
+                val methods = dropdown(listOf(fragment.getString(R.string.legacy_review_choose)) + PaymentMethod.entries.map { it.bilingualTitle() })
                 label(R.string.legacy_review_payment_date)
                 var selectedPaymentDate: Long? = null
                 val paymentDate = EditText(context).apply {

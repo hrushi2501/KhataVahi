@@ -30,13 +30,15 @@ interface AuthRepository {
 
 /** Safe categories only: provider responses and credentials never reach the UI. */
 enum class AuthFailureCode {
-    NOT_CONFIGURED, SIGN_IN_FAILED, OWNER_MISMATCH, SECURE_STORAGE,
-    REAUTHENTICATION_REQUIRED, SIGNED_OUT, SIGNUP_DISABLED
+    NOT_CONFIGURED, SIGN_IN_FAILED, INVALID_CREDENTIALS, NETWORK_ERROR,
+    OWNER_MISMATCH, SECURE_STORAGE, REAUTHENTICATION_REQUIRED, SIGNED_OUT, SIGNUP_DISABLED
 }
 
 class AuthFailure(val code: AuthFailureCode) : IllegalStateException(when (code) {
     AuthFailureCode.NOT_CONFIGURED -> "Cloud access is not configured"
     AuthFailureCode.SIGN_IN_FAILED -> "Could not sign in. Check your details and connection"
+    AuthFailureCode.INVALID_CREDENTIALS -> "Invalid email or password"
+    AuthFailureCode.NETWORK_ERROR -> "Could not connect. Check your internet connection"
     AuthFailureCode.OWNER_MISMATCH -> "Sign in with this ledger's owner"
     AuthFailureCode.SECURE_STORAGE -> "Secure sign-in storage is unavailable. Sign in again"
     AuthFailureCode.REAUTHENTICATION_REQUIRED -> "Sign in again to synchronize"

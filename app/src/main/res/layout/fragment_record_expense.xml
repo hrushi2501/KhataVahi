@@ -9,66 +9,57 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="@dimen/screen_gutter">
+        android:paddingHorizontal="@dimen/screen_padding_horizontal"
+        android:paddingVertical="@dimen/screen_padding_vertical">
 
-        <!-- Header -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/title_add_expense"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Headline"
+            android:textColor="@color/expense_red" />
+
+        <!-- 1. Expense Category Selection -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_spacing"
+            android:labelFor="@id/ddCategory"
+            android:text="@string/select_expense_category"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Body" />
+
+        <com.farmeraccounts.presentation.base.CustomDropdown
+            android:id="@+id/ddCategory"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/label_to_input_spacing"
+            app:dropdownHint="@string/select_expense_category" />
+
+        <!-- 2. Optional Tractor Association -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:labelFor="@id/ddTractor"
+            android:text="@string/optional_tractor"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Body" />
+
+        <com.farmeraccounts.presentation.base.CustomDropdown
+            android:id="@+id/ddTractor"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/label_to_input_spacing"
+            app:dropdownHint="@string/optional_tractor" />
+
+        <TextView
+            android:id="@+id/tvTractorError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_micro"
+            android:accessibilityLiveRegion="polite"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Secondary"
             android:textColor="@color/expense_red"
-            android:textSize="@dimen/text_size_headline"
-            android:textStyle="bold" />
-
-        <!-- 1. Expense Category Selection (Dropdown) -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/tilCategory"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_large"
-            android:hint="@string/select_expense_category"
-            app:boxCornerRadiusBottomEnd="@dimen/card_corner_radius"
-            app:boxCornerRadiusBottomStart="@dimen/card_corner_radius"
-            app:boxCornerRadiusTopEnd="@dimen/card_corner_radius"
-            app:boxCornerRadiusTopStart="@dimen/card_corner_radius">
-
-            <AutoCompleteTextView
-                android:id="@+id/actvCategory"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="@dimen/min_touch_target"
-                android:hint="@string/select_expense_category"
-                android:inputType="none"
-                android:textColor="@color/text_primary"
-                android:textSize="@dimen/text_size_body" />
-
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <!-- 2. Optional Tractor Association (Dropdown) -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/tilTractor"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_medium"
-            android:hint="@string/optional_tractor"
-            app:boxCornerRadiusBottomEnd="@dimen/card_corner_radius"
-            app:boxCornerRadiusBottomStart="@dimen/card_corner_radius"
-            app:boxCornerRadiusTopEnd="@dimen/card_corner_radius"
-            app:boxCornerRadiusTopStart="@dimen/card_corner_radius">
-
-            <AutoCompleteTextView
-                android:id="@+id/actvTractor"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="@dimen/min_touch_target"
-                android:hint="@string/optional_tractor"
-                android:inputType="none"
-                android:textColor="@color/text_primary"
-                android:textSize="@dimen/text_size_body" />
-
-        </com.google.android.material.textfield.TextInputLayout>
+            android:visibility="gone" />
 
         <!-- 3. Amount (in ₹) -->
         <com.google.android.material.textfield.TextInputLayout
@@ -76,7 +67,7 @@
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_medium"
+            android:layout_marginTop="@dimen/element_spacing"
             android:hint="@string/label_amount"
             app:boxCornerRadiusBottomEnd="@dimen/card_corner_radius"
             app:boxCornerRadiusBottomStart="@dimen/card_corner_radius"
@@ -87,8 +78,8 @@
                 android:id="@+id/etAmount"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="@dimen/min_touch_target"
                 android:inputType="numberDecimal"
+                android:minHeight="@dimen/min_touch_target"
                 android:textColor="@color/text_primary"
                 android:textSize="@dimen/text_size_headline"
                 android:textStyle="bold" />
@@ -101,7 +92,7 @@
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_medium"
+            android:layout_marginTop="@dimen/element_spacing"
             android:hint="@string/label_expense_date"
             app:boxCornerRadiusBottomEnd="@dimen/card_corner_radius"
             app:boxCornerRadiusBottomStart="@dimen/card_corner_radius"
@@ -114,9 +105,9 @@
                 android:id="@+id/etExpenseDate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="@dimen/min_touch_target"
                 android:clickable="true"
                 android:focusable="false"
+                android:minHeight="@dimen/min_touch_target"
                 android:textColor="@color/text_primary"
                 android:textSize="@dimen/text_size_body" />
 
@@ -128,7 +119,7 @@
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_medium"
+            android:layout_marginTop="@dimen/element_spacing"
             android:hint="@string/label_notes"
             app:boxCornerRadiusBottomEnd="@dimen/card_corner_radius"
             app:boxCornerRadiusBottomStart="@dimen/card_corner_radius"
@@ -146,27 +137,25 @@
 
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- 6. Save Expense Button (Min 56dp height) -->
+        <!-- 6. Save Expense Button -->
         <TextView
             android:id="@+id/tvSaveError"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_medium"
+            android:layout_marginTop="@dimen/element_spacing"
             android:accessibilityLiveRegion="polite"
             android:text="@string/save_failed"
-            android:textColor="@color/text_primary"
-            android:textSize="@dimen/text_size_body"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Body"
+            android:textColor="@color/expense_red"
             android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSaveExpense"
-            style="@style/Widget.FarmerAccounts.Button"
+            style="@style/Widget.FarmerAccounts.Button.Destructive"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_xlarge"
-            android:backgroundTint="@color/expense_red"
-            android:text="@string/btn_save_expense"
-            android:textColor="@color/on_expense_red" />
+            android:layout_marginTop="@dimen/section_spacing"
+            android:text="@string/btn_save_expense" />
 
     </LinearLayout>
 

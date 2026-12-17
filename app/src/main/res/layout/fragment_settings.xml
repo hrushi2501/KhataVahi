@@ -9,38 +9,40 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="@dimen/screen_gutter">
+        android:paddingStart="@dimen/screen_padding_horizontal"
+        android:paddingTop="@dimen/screen_padding_vertical"
+        android:paddingEnd="@dimen/screen_padding_horizontal"
+        android:paddingBottom="@dimen/screen_padding_vertical">
 
         <!-- Header -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/title_settings"
-            android:textColor="@color/primary"
-            android:textSize="@dimen/text_size_headline"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Headline"
+            android:textColor="@color/primary" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_medium"
+            android:layout_marginTop="@dimen/section_spacing"
             android:text="@string/settings_language_header"
-            android:textColor="@color/text_secondary"
-            android:textSize="@dimen/text_size_body"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.SectionTitle"
+            android:textColor="@color/text_secondary" />
 
         <RadioGroup
             android:id="@+id/languageOptions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small"
             android:orientation="horizontal">
 
             <RadioButton
                 android:id="@+id/languageGujarati"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:minHeight="@dimen/min_touch_target"
                 android:layout_weight="1"
+                android:minHeight="@dimen/min_touch_target"
                 android:text="@string/language_gujarati"
                 android:textSize="@dimen/text_size_body" />
 
@@ -48,8 +50,8 @@
                 android:id="@+id/languageEnglish"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:minHeight="@dimen/min_touch_target"
                 android:layout_weight="1"
+                android:minHeight="@dimen/min_touch_target"
                 android:text="@string/language_english"
                 android:textSize="@dimen/text_size_body" />
         </RadioGroup>
@@ -58,25 +60,18 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_large"
+            android:layout_marginTop="@dimen/section_spacing"
             android:text="@string/settings_appearance_header"
-            android:textColor="@color/text_secondary"
-            android:textSize="@dimen/text_size_body"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.SectionTitle"
+            android:textColor="@color/text_secondary" />
 
         <!-- Theme Toggle Card (Interactive Row with >= 56dp Touch Target) -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardThemeToggle"
+            style="@style/Widget.FarmerAccounts.Card.Interactive"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_small"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardBackgroundColor="@color/surface"
-            app:cardCornerRadius="@dimen/card_corner_radius"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/card_stroke"
-            app:strokeWidth="@dimen/card_stroke_width">
+            android:layout_marginTop="@dimen/element_spacing">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -84,10 +79,7 @@
                 android:gravity="center_vertical"
                 android:minHeight="@dimen/list_item_min_height"
                 android:orientation="horizontal"
-                android:paddingStart="@dimen/spacing_medium"
-                android:paddingTop="@dimen/spacing_medium"
-                android:paddingEnd="@dimen/spacing_medium"
-                android:paddingBottom="@dimen/spacing_medium">
+                android:padding="@dimen/card_padding">
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -99,18 +91,16 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/theme_toggle_title"
-                        android:textColor="@color/text_primary"
-                        android:textSize="@dimen/text_size_body"
+                        android:textAppearance="@style/TextAppearance.FarmerAccounts.Body"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/tvThemeStatus"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="@dimen/spacing_micro"
                         android:text="@string/theme_light_status"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="@dimen/text_size_secondary" />
+                        android:textAppearance="@style/TextAppearance.FarmerAccounts.Secondary" />
 
                 </LinearLayout>
 
@@ -128,166 +118,165 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_xlarge"
+            android:layout_marginTop="@dimen/section_spacing"
             android:text="@string/settings_sync_header"
-            android:textColor="@color/text_secondary"
-            android:textSize="@dimen/text_size_body"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.SectionTitle"
+            android:textColor="@color/text_secondary" />
 
-        <!-- Cloud Sync & Account Card -->
+        <!-- Cloud Sync & Account Display Division -->
         <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.FarmerAccounts.Card.Display"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_small"
-            app:cardBackgroundColor="@color/surface"
-            app:cardCornerRadius="@dimen/card_corner_radius"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/card_stroke"
-            app:strokeWidth="@dimen/card_stroke_width">
+            android:layout_marginTop="@dimen/element_spacing">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="@dimen/spacing_medium">
+                android:padding="@dimen/card_padding">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/account_owner_label"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="@dimen/text_size_secondary" />
+                    android:textAppearance="@style/TextAppearance.FarmerAccounts.Secondary" />
 
                 <TextView
                     android:id="@+id/tvAccountStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="@dimen/spacing_micro"
                     android:text="@string/account_not_logged_in"
-                    android:textColor="@color/text_primary"
-                    android:textSize="@dimen/text_size_body"
+                    android:textAppearance="@style/TextAppearance.FarmerAccounts.Body"
                     android:textStyle="bold" />
 
                 <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginTop="@dimen/spacing_small"
-                    android:layout_marginBottom="@dimen/spacing_small"
-                    android:background="@color/divider" />
+                    style="@style/Widget.FarmerAccounts.Divider"
+                    android:layout_marginTop="@dimen/divider_spacing"
+                    android:layout_marginBottom="@dimen/divider_spacing" />
 
                 <TextView
                     android:id="@+id/tvSyncStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
                     android:text="@string/backup_saved_phone"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="@dimen/text_size_body" />
+                    android:textAppearance="@style/TextAppearance.FarmerAccounts.Secondary" />
 
                 <!-- Owner sign-in control -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnOwnerAuth"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    style="@style/Widget.FarmerAccounts.Button.Outlined"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_medium"
-                    android:minHeight="@dimen/min_touch_target"
-                    android:text="@string/btn_owner_login"
-                    android:textSize="@dimen/text_size_secondary"
-                    android:textStyle="bold"
-                    app:cornerRadius="@dimen/card_corner_radius"
-                    app:strokeColor="@color/primary" />
+                    android:layout_marginTop="@dimen/element_spacing"
+                    android:text="@string/btn_owner_login" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnExpenseHistory" style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp"
-            android:minHeight="56dp" android:text="@string/expense_history" android:textSize="18sp" />
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnDeletedHistory" style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
-            android:minHeight="56dp" android:text="@string/deleted_history" android:textSize="18sp" />
+            android:id="@+id/btnExpenseHistory"
+            style="@style/Widget.FarmerAccounts.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_spacing"
+            android:text="@string/expense_history" />
 
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="24dp" android:text="@string/independent_backup"
-            android:textColor="@color/text_primary" android:textSize="22sp" android:textStyle="bold" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnExportBackup"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:minHeight="56dp" android:textSize="18sp" android:text="@string/export_backup" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnRestoreBackup"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:minHeight="56dp" android:textSize="18sp" android:text="@string/restore_backup" />
-        <TextView android:id="@+id/tvBackupResult" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:textSize="18sp" android:visibility="gone"
-            android:textColor="@color/text_primary" android:accessibilityLiveRegion="polite" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDeletedHistory"
+            style="@style/Widget.FarmerAccounts.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:text="@string/deleted_history" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_spacing"
+            android:text="@string/independent_backup"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.SectionTitle"
+            android:textColor="@color/text_secondary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnExportBackup"
+            style="@style/Widget.FarmerAccounts.Button.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:text="@string/export_backup" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRestoreBackup"
+            style="@style/Widget.FarmerAccounts.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:text="@string/restore_backup" />
+
+        <TextView
+            android:id="@+id/tvBackupResult"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:accessibilityLiveRegion="polite"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Body"
+            android:visibility="gone" />
 
         <!-- About Section Header -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_xlarge"
+            android:layout_marginTop="@dimen/section_spacing"
             android:text="@string/settings_about_header"
-            android:textColor="@color/text_secondary"
-            android:textSize="@dimen/text_size_body"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.SectionTitle"
+            android:textColor="@color/text_secondary" />
 
-        <!-- About Info Card -->
+        <!-- About Info Display Division -->
         <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.FarmerAccounts.Card.Display"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_small"
-            app:cardBackgroundColor="@color/surface"
-            app:cardCornerRadius="@dimen/card_corner_radius"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/card_stroke"
-            app:strokeWidth="@dimen/card_stroke_width">
+            android:layout_marginTop="@dimen/element_spacing">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="@dimen/spacing_medium">
+                android:padding="@dimen/card_padding">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/app_version_label"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="@dimen/text_size_secondary" />
+                    android:textAppearance="@style/TextAppearance.FarmerAccounts.Secondary" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="@dimen/spacing_micro"
                     android:text="@string/app_version_val"
-                    android:textColor="@color/text_primary"
-                    android:textSize="@dimen/text_size_body"
+                    android:textAppearance="@style/TextAppearance.FarmerAccounts.Body"
                     android:textStyle="bold" />
 
                 <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginTop="@dimen/spacing_small"
-                    android:layout_marginBottom="@dimen/spacing_small"
-                    android:background="@color/divider" />
+                    style="@style/Widget.FarmerAccounts.Divider"
+                    android:layout_marginTop="@dimen/divider_spacing"
+                    android:layout_marginBottom="@dimen/divider_spacing" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/storage_type_label"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="@dimen/text_size_secondary" />
+                    android:textAppearance="@style/TextAppearance.FarmerAccounts.Secondary" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="@dimen/spacing_micro"
                     android:text="@string/storage_type_val"
-                    android:textColor="@color/text_primary"
-                    android:textSize="@dimen/text_size_body"
+                    android:textAppearance="@style/TextAppearance.FarmerAccounts.Body"
                     android:textStyle="bold" />
 
             </LinearLayout>
@@ -299,26 +288,17 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-        <!-- Back Button (Min 56dp height) -->
+        <!-- Back Button -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnBack"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+            style="@style/Widget.FarmerAccounts.Button.Outlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_xlarge"
-            android:minHeight="@dimen/button_height"
+            android:layout_marginTop="@dimen/section_spacing"
             android:text="@string/nav_back"
-            android:textColor="@color/primary"
-            android:textSize="@dimen/text_size_body"
-            android:textStyle="bold"
-            app:cornerRadius="@dimen/card_corner_radius"
             app:icon="@drawable/ic_arrow_back"
             app:iconGravity="textStart"
-            app:iconPadding="@dimen/spacing_small"
-            app:iconTint="@color/primary"
-            app:strokeColor="@color/primary"
-            app:strokeWidth="@dimen/card_stroke_width" />
+            app:iconPadding="@dimen/spacing_small" />
 
     </LinearLayout>
 </ScrollView>
-

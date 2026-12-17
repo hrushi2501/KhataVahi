@@ -6,7 +6,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import android.widget.Toast
 import com.farmeraccounts.presentation.base.DurableFormFragment
 import kotlinx.serialization.json.*
@@ -81,11 +80,8 @@ class RecordExpenseFragment : DurableFormFragment() {
 
     private fun setupCategoryDropdown() {
         val categories = ExpenseCategory.entries.toTypedArray()
-        val labels = categories.map { it.bilingualTitle() }
-        val adapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, labels)
-        binding.actvCategory.setAdapter(adapter)
-        binding.actvCategory.setText(selectedCategory.bilingualTitle(), false)
-        binding.actvCategory.setOnItemClickListener { _, _, position, _ ->
+        binding.ddCategory.setItems(categories.map { it.bilingualTitle() }, categories.indexOf(selectedCategory).coerceAtLeast(0))
+        binding.ddCategory.setOnItemSelectedListener { position, _ ->
             selectedCategory = categories[position]
         }
     }
@@ -154,22 +150,30 @@ class RecordExpenseFragment : DurableFormFragment() {
                         if (wanted != null && !viewModel.referencesLoading.value) {
                             selectedTractor = tractorList.find { it.id == wanted }
                             restoredTractorId = wanted
-                            binding.tilTractor.error = if (selectedTractor == null) getString(R.string.reference_changed) else null
+                            if (selectedTractor == null) {
+                                binding.tvTractorError.text = getString(R.string.reference_changed)
+                                binding.tvTractorError.visibility = View.VISIBLE
+                            } else {
+                                binding.tvTractorError.visibility = View.GONE
+                            }
                         }
                         val options = mutableListOf<String>()
                         options.add(getString(R.string.all_tractors))
                         tractorList.forEach { t -> options.add(t.localizedDisplayName()) }
 
-                        val adapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, options)
-                        binding.actvTractor.setAdapter(adapter)
                         if (selectedTractor == null && restoredTractorId != null) {
                             selectedTractor = tractorList.find { it.id == restoredTractorId }
                         }
-                        binding.actvTractor.setText(selectedTractor?.localizedDisplayName() ?: if (restoredTractorId != null) "" else options[0], false)
+                        val tractorIndex = when {
+                            selectedTractor != null -> tractorList.indexOfFirst { it.id == selectedTractor?.id } + 1
+                            restoredTractorId != null -> -1
+                            else -> 0
+                        }
+                        binding.ddTractor.setItems(options, tractorIndex)
 
-                        binding.actvTractor.setOnItemClickListener { _, _, position, _ ->
+                        binding.ddTractor.setOnItemSelectedListener { position, _ ->
                             restoredTractorId = null
-                            binding.tilTractor.error = null
+                            binding.tvTractorError.visibility = View.GONE
                             selectedTractor = if (position > 0) tractorList[position - 1] else null
                         }
                     }
@@ -194,8 +198,9 @@ class RecordExpenseFragment : DurableFormFragment() {
     private fun validateForm(): Boolean {
         var firstInvalid: View? = null
         if (restoredTractorId != null && selectedTractor == null) {
-            binding.tilTractor.error = getString(R.string.reference_changed)
-            firstInvalid = binding.actvTractor
+            binding.tvTractorError.text = getString(R.string.reference_changed)
+            binding.tvTractorError.visibility = View.VISIBLE
+            firstInvalid = binding.ddTractor
         }
         binding.tilAmount.error = if (!FormValidation.positiveAmount(binding.etAmount.text?.toString())) {
             if (firstInvalid == null) firstInvalid = binding.etAmount
@@ -212,8 +217,10 @@ class RecordExpenseFragment : DurableFormFragment() {
         restoredTractorId = extras["tractor"]?.jsonPrimitive?.contentOrNull ?: restoredTractorId
         extras["category"]?.jsonPrimitive?.contentOrNull?.let { selectedCategory = ExpenseCategory.valueOf(it) }
         selectedExpenseDate = extras["date"]?.jsonPrimitive?.longOrNull ?: selectedExpenseDate
-        selectedTractor = viewModel.tractors.value.find { it.id == restoredTractorId }
-        binding.actvTractor.setText(selectedTractor?.localizedDisplayName() ?: getString(R.string.all_tractors), false)
+        val tractors = viewModel.tractors.value
+        selectedTractor = tractors.find { it.id == restoredTractorId }
+        val tractorIndex = if (selectedTractor != null) tractors.indexOfFirst { it.id == selectedTractor?.id } + 1 else 0
+        binding.ddTractor.setSelection(tractorIndex, notify = false)
         setupCategoryDropdown(); setupDatePicker()
     }
 

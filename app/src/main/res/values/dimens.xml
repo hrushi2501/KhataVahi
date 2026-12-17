@@ -23,7 +23,32 @@
     <!-- Card & Component Geometry -->
     <dimen name="card_corner_radius">12dp</dimen>
     <dimen name="card_stroke_width">1.5dp</dimen>
+    <dimen name="display_stroke_width">1dp</dimen>
+    <dimen name="divider_thickness">1dp</dimen>
     <dimen name="screen_gutter">16dp</dimen>
     <dimen name="nested_outer_radius">24dp</dimen>
+
+    <!-- Uniform Screen & Section Spacing Tokens -->
+    <dimen name="screen_padding_horizontal">16dp</dimen>
+    <dimen name="screen_padding_vertical">16dp</dimen>
+    <dimen name="section_spacing">24dp</dimen>
+    <dimen name="card_spacing">12dp</dimen>
+    <dimen name="card_padding">16dp</dimen>
+    <dimen name="element_spacing">12dp</dimen>
+    <dimen name="divider_spacing">12dp</dimen>
+    <dimen name="label_to_input_spacing">6dp</dimen>
+
+    <!-- Interactive & Display Component Tokens -->
+    <dimen name="button_min_height">56dp</dimen>
+    <dimen name="dropdown_min_height">56dp</dimen>
+    <dimen name="dropdown_item_min_height">56dp</dimen>
+    <dimen name="dropdown_corner_radius">12dp</dimen>
+    <dimen name="dropdown_popup_elevation">6dp</dimen>
+    <dimen name="card_elevation_clickable">2dp</dimen>
+    <dimen name="card_elevation_display">0dp</dimen>
+
+    <!-- Bottom Navigation -->
+    <dimen name="bottom_nav_height">64dp</dimen>
+    <dimen name="bottom_nav_item_padding_vertical">8dp</dimen>
 </resources>
 

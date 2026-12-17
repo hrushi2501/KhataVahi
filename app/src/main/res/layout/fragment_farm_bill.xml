@@ -1,47 +1,336 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
-        <TextView android:id="@+id/tvFarmBillTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/farm_new_bill" android:textSize="24sp" android:textColor="@color/text_primary" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:labelFor="@id/spPurpose" android:text="@string/farm_purpose" android:textColor="@color/text_primary" android:textSize="18sp" />
-        <Spinner android:id="@+id/spPurpose" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:labelFor="@id/spCategory" android:text="@string/farm_category" android:textColor="@color/text_primary" android:textSize="18sp" />
-        <Spinner android:id="@+id/spCategory" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:labelFor="@id/spCostClass" android:text="@string/farm_cost_class" android:textColor="@color/text_primary" android:textSize="18sp" />
-        <Spinner android:id="@+id/spCostClass" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" />
-        <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:hint="@string/farm_bill_amount">
-            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etBillAmount" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:inputType="numberDecimal" android:textSize="18sp" android:maxLength="64" />
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/screen_padding_horizontal"
+        android:paddingVertical="@dimen/screen_padding_vertical">
+
+        <TextView
+            android:id="@+id/tvFarmBillTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/farm_new_bill"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Headline"
+            android:textColor="@color/primary" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_spacing"
+            android:labelFor="@id/spPurpose"
+            android:text="@string/farm_purpose"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Body" />
+
+        <com.farmeraccounts.presentation.base.CustomDropdown
+            android:id="@+id/spPurpose"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/label_to_input_spacing"
+            app:dropdownHint="@string/farm_purpose" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:labelFor="@id/spCategory"
+            android:text="@string/farm_category"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Body" />
+
+        <com.farmeraccounts.presentation.base.CustomDropdown
+            android:id="@+id/spCategory"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/label_to_input_spacing"
+            app:dropdownHint="@string/farm_category" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:labelFor="@id/spCostClass"
+            android:text="@string/farm_cost_class"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Body" />
+
+        <com.farmeraccounts.presentation.base.CustomDropdown
+            android:id="@+id/spCostClass"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/label_to_input_spacing"
+            app:dropdownHint="@string/farm_cost_class" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:hint="@string/farm_bill_amount"
+            app:boxCornerRadiusBottomEnd="@dimen/card_corner_radius"
+            app:boxCornerRadiusBottomStart="@dimen/card_corner_radius"
+            app:boxCornerRadiusTopEnd="@dimen/card_corner_radius"
+            app:boxCornerRadiusTopStart="@dimen/card_corner_radius">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etBillAmount"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="numberDecimal"
+                android:maxLength="64"
+                android:minHeight="@dimen/min_touch_target"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_size_body" />
+
         </com.google.android.material.textfield.TextInputLayout>
-        <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:hint="@string/farm_tractor_share">
-            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etTractorShare" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:inputType="numberDecimal" android:textSize="18sp" android:maxLength="64" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:hint="@string/farm_tractor_share"
+            app:boxCornerRadiusBottomEnd="@dimen/card_corner_radius"
+            app:boxCornerRadiusBottomStart="@dimen/card_corner_radius"
+            app:boxCornerRadiusTopEnd="@dimen/card_corner_radius"
+            app:boxCornerRadiusTopStart="@dimen/card_corner_radius">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etTractorShare"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="numberDecimal"
+                android:maxLength="64"
+                android:minHeight="@dimen/min_touch_target"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_size_body" />
+
         </com.google.android.material.textfield.TextInputLayout>
-        <TextView android:id="@+id/tvSharedHelp" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/farm_shared_help" android:textSize="18sp" android:textColor="@color/text_primary" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:labelFor="@id/spPaidStatus" android:text="@string/farm_paid_status" android:textColor="@color/text_primary" android:textSize="18sp" />
-        <Spinner android:id="@+id/spPaidStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" />
-        <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:hint="@string/farm_paid_now">
-            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etPaidAmount" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:inputType="numberDecimal" android:textSize="18sp" android:maxLength="64" />
+
+        <TextView
+            android:id="@+id/tvSharedHelp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/label_to_input_spacing"
+            android:text="@string/farm_shared_help"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Secondary" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_spacing"
+            android:labelFor="@id/spPaidStatus"
+            android:text="@string/farm_paid_status"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Body" />
+
+        <com.farmeraccounts.presentation.base.CustomDropdown
+            android:id="@+id/spPaidStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/label_to_input_spacing"
+            app:dropdownHint="@string/farm_paid_status" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:hint="@string/farm_paid_now"
+            app:boxCornerRadiusBottomEnd="@dimen/card_corner_radius"
+            app:boxCornerRadiusBottomStart="@dimen/card_corner_radius"
+            app:boxCornerRadiusTopEnd="@dimen/card_corner_radius"
+            app:boxCornerRadiusTopStart="@dimen/card_corner_radius">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etPaidAmount"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="numberDecimal"
+                android:maxLength="64"
+                android:minHeight="@dimen/min_touch_target"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_size_body" />
+
         </com.google.android.material.textfield.TextInputLayout>
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:labelFor="@id/spPaymentMethod" android:text="@string/farm_payment_method" android:textColor="@color/text_primary" android:textSize="18sp" />
-        <Spinner android:id="@+id/spPaymentMethod" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" />
-        <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:hint="@string/farm_bill_date">
-            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etBillDate" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:inputType="date" android:textSize="18sp"  />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:labelFor="@id/spPaymentMethod"
+            android:text="@string/farm_payment_method"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Body" />
+
+        <com.farmeraccounts.presentation.base.CustomDropdown
+            android:id="@+id/spPaymentMethod"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/label_to_input_spacing"
+            app:dropdownHint="@string/farm_payment_method" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:hint="@string/farm_bill_date"
+            app:boxCornerRadiusBottomEnd="@dimen/card_corner_radius"
+            app:boxCornerRadiusBottomStart="@dimen/card_corner_radius"
+            app:boxCornerRadiusTopEnd="@dimen/card_corner_radius"
+            app:boxCornerRadiusTopStart="@dimen/card_corner_radius"
+            app:endIconDrawable="@drawable/ic_calendar"
+            app:endIconMode="custom">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etBillDate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="false"
+                android:inputType="date"
+                android:minHeight="@dimen/min_touch_target"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_size_body" />
+
         </com.google.android.material.textfield.TextInputLayout>
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:labelFor="@id/spTractor" android:text="@string/farm_optional_tractor" android:textColor="@color/text_primary" android:textSize="18sp" />
-        <Spinner android:id="@+id/spTractor" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:labelFor="@id/spField" android:text="@string/farm_optional_field" android:textColor="@color/text_primary" android:textSize="18sp" />
-        <Spinner android:id="@+id/spField" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:labelFor="@id/spSeason" android:text="@string/farm_optional_season" android:textColor="@color/text_primary" android:textSize="18sp" />
-        <Spinner android:id="@+id/spSeason" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" />
-        <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:hint="@string/farm_supplier">
-            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etSupplier" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:inputType="textCapSentences" android:textSize="18sp" android:maxLength="120" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_spacing"
+            android:labelFor="@id/spTractor"
+            android:text="@string/farm_optional_tractor"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Body" />
+
+        <com.farmeraccounts.presentation.base.CustomDropdown
+            android:id="@+id/spTractor"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/label_to_input_spacing"
+            app:dropdownHint="@string/farm_optional_tractor" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:labelFor="@id/spField"
+            android:text="@string/farm_optional_field"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Body" />
+
+        <com.farmeraccounts.presentation.base.CustomDropdown
+            android:id="@+id/spField"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/label_to_input_spacing"
+            app:dropdownHint="@string/farm_optional_field" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:labelFor="@id/spSeason"
+            android:text="@string/farm_optional_season"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Body" />
+
+        <com.farmeraccounts.presentation.base.CustomDropdown
+            android:id="@+id/spSeason"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/label_to_input_spacing"
+            app:dropdownHint="@string/farm_optional_season" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:hint="@string/farm_supplier"
+            app:boxCornerRadiusBottomEnd="@dimen/card_corner_radius"
+            app:boxCornerRadiusBottomStart="@dimen/card_corner_radius"
+            app:boxCornerRadiusTopEnd="@dimen/card_corner_radius"
+            app:boxCornerRadiusTopStart="@dimen/card_corner_radius">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etSupplier"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textCapSentences"
+                android:maxLength="120"
+                android:minHeight="@dimen/min_touch_target"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_size_body" />
+
         </com.google.android.material.textfield.TextInputLayout>
-        <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:hint="@string/farm_bill_reference">
-            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etBillReference" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:inputType="textCapSentences" android:textSize="18sp" android:maxLength="120" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:hint="@string/farm_bill_reference"
+            app:boxCornerRadiusBottomEnd="@dimen/card_corner_radius"
+            app:boxCornerRadiusBottomStart="@dimen/card_corner_radius"
+            app:boxCornerRadiusTopEnd="@dimen/card_corner_radius"
+            app:boxCornerRadiusTopStart="@dimen/card_corner_radius">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etBillReference"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textCapSentences"
+                android:maxLength="120"
+                android:minHeight="@dimen/min_touch_target"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_size_body" />
+
         </com.google.android.material.textfield.TextInputLayout>
-        <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:hint="@string/farm_notes">
-            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etBillNotes" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:inputType="textMultiLine" android:textSize="18sp" android:maxLength="2000" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:hint="@string/farm_notes"
+            app:boxCornerRadiusBottomEnd="@dimen/card_corner_radius"
+            app:boxCornerRadiusBottomStart="@dimen/card_corner_radius"
+            app:boxCornerRadiusTopEnd="@dimen/card_corner_radius"
+            app:boxCornerRadiusTopStart="@dimen/card_corner_radius">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etBillNotes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textMultiLine"
+                android:maxLength="2000"
+                android:minLines="2"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_size_body" />
+
         </com.google.android.material.textfield.TextInputLayout>
-        <TextView android:id="@+id/tvFarmSaveError" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/save_failed" android:textSize="18sp" android:textColor="@color/text_primary" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnSaveBill" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:minHeight="56dp" android:textSize="18sp" android:text="@string/farm_save_bill" />
+
+        <TextView
+            android:id="@+id/tvFarmSaveError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/save_failed"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Body"
+            android:textColor="@color/expense_red"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSaveBill"
+            style="@style/Widget.FarmerAccounts.Button.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/section_spacing"
+            android:text="@string/farm_save_bill" />
+
     </LinearLayout>
+
 </androidx.core.widget.NestedScrollView>

@@ -79,6 +79,20 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                val robolectricConfigDir = layout.buildDirectory.dir("generated/robolectricConfig").get().asFile
+                it.classpath += files(robolectricConfigDir)
+                it.doFirst {
+                    robolectricConfigDir.mkdirs()
+                    File(robolectricConfigDir, "robolectric.properties").writeText("sdk=34\n")
+                }
+            }
+        }
+    }
+
     ksp {
         arg("room.schemaLocation", "$rootDir/schemas")
     }

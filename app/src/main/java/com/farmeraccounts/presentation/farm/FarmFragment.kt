@@ -6,8 +6,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ArrayAdapter
-import android.widget.AdapterView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -51,13 +49,10 @@ class FarmFragment : Fragment() {
         navigator?.setToolbarTitle(getString(R.string.farm_title))
         val b=requireNotNull(binding)
         selectedSeason.value = state?.getString("farm_selected_season")
-        b.spFarmSeasonFilter.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                if (!seasonAdapterInitialized) return
-                val selected = seasons.getOrNull(position - 1)?.id
-                if (selectedSeason.value != selected) selectedSeason.value = selected
-            }
+        b.spFarmSeasonFilter.setOnItemSelectedListener { position, _ ->
+            if (!seasonAdapterInitialized) return@setOnItemSelectedListener
+            val selected = seasons.getOrNull(position - 1)?.id
+            if (selectedSeason.value != selected) selectedSeason.value = selected
         }
         val adapter=BillsAdapter({ navigator?.navigateToFarmPayment(it.id) }, { navigator?.navigateToFarmAdjustment(it.id) })
         b.rvFarmBills.layoutManager=LinearLayoutManager(requireContext()); b.rvFarmBills.adapter=adapter
@@ -94,9 +89,9 @@ class FarmFragment : Fragment() {
                 }.collect { screen ->
                     if (!seasonAdapterInitialized || seasons != screen.seasons) {
                         seasons = screen.seasons
-                        b.spFarmSeasonFilter.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item,
-                            listOf(text("બધી સીઝન", "All seasons")) + seasons.map { it.name })
-                        b.spFarmSeasonFilter.setSelection((seasons.indexOfFirst { it.id == screen.seasonId } + 1).coerceAtLeast(0))
+                        val seasonLabels = listOf(text("બધી સીઝન", "All seasons")) + seasons.map { it.name }
+                        val selectedIndex = (seasons.indexOfFirst { it.id == screen.seasonId } + 1).coerceAtLeast(0)
+                        b.spFarmSeasonFilter.setItems(seasonLabels, selectedIndex)
                         seasonAdapterInitialized = true
                     }
                     adapter.items=screen.bills

@@ -1,10 +1,14 @@
 package com.farmeraccounts.presentation.main
 
 import android.os.Bundle
+import android.view.View
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.commit
+import androidx.fragment.app.commitNow
 import com.farmeraccounts.FarmerAccountsApp
 import com.farmeraccounts.R
 import com.farmeraccounts.databinding.ActivityMainBinding
@@ -19,6 +23,7 @@ import com.farmeraccounts.presentation.farm.FarmBillFragment
 import com.farmeraccounts.presentation.farm.FarmPaymentFragment
 import com.farmeraccounts.presentation.farm.FarmAdjustmentFragment
 import com.farmeraccounts.presentation.history.HistoryFragment
+import com.farmeraccounts.presentation.onboarding.OnboardingAuthFragment
 import com.farmeraccounts.presentation.payment.RecordPaymentFragment
 import com.farmeraccounts.presentation.settings.SettingsFragment
 import com.farmeraccounts.presentation.work.AddWorkFragment
@@ -35,10 +40,22 @@ class MainActivity : AppCompatActivity(), Navigator {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val bottomInset = if (binding.bottomNav.visibility == View.GONE) {
+                maxOf(bars.bottom, keyboard.bottom)
+            } else {
+                keyboard.bottom
+            }
+            view.setPadding(bars.left, bars.top, bars.right, bottomInset)
+            insets
+        }
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.bottomNav) { view, insets ->
             val bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout())
             val keyboard = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime())
-            view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
-            insets
+            val bottomInset = if (keyboard.bottom > 0) 0 else bars.bottom
+            view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, bottomInset)
+            androidx.core.view.WindowInsetsCompat.CONSUMED
         }
         val light = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK != android.content.res.Configuration.UI_MODE_NIGHT_YES
         androidx.core.view.WindowInsetsControllerCompat(window,binding.root).apply {
@@ -51,7 +68,11 @@ class MainActivity : AppCompatActivity(), Navigator {
         handleBackPress()
 
         if (savedInstanceState == null) {
-            navigateToHome()
+            if (shouldShowOnboarding()) {
+                navigateToOnboarding()
+            } else {
+                navigateToHome()
+            }
         } else {
             updateToolbarForCurrentFragment()
         }
@@ -59,8 +80,15 @@ class MainActivity : AppCompatActivity(), Navigator {
 
     override fun onResume() {
         super.onResume()
-        val app = application as? FarmerAccountsApp
-        app?.container?.syncManager?.triggerOneTimeSync(refreshCloud = true)
+        if (!shouldShowOnboarding()) {
+            val app = application as? FarmerAccountsApp
+            app?.container?.syncManager?.triggerOneTimeSync(refreshCloud = true)
+        }
+    }
+
+    private fun shouldShowOnboarding(): Boolean {
+        val app = application as FarmerAccountsApp
+        return !app.container.ownerAuthPreferences.isOnboardingCompleted()
     }
 
     private fun setupToolbar() {
@@ -96,6 +124,24 @@ class MainActivity : AppCompatActivity(), Navigator {
     }
 
     private fun updateToolbarForCurrentFragment() {
+        val currentFragment = supportFragmentManager.findFragmentById(R.id.fragmentContainer)
+        if (currentFragment is OnboardingAuthFragment) {
+            binding.topAppBar.visibility = View.GONE
+            binding.topDivider.visibility = View.GONE
+            binding.bottomDivider.visibility = View.GONE
+            binding.bottomNav.visibility = View.GONE
+            binding.topAppBar.navigationIcon = null
+            supportActionBar?.setDisplayHomeAsUpEnabled(false)
+            ViewCompat.requestApplyInsets(binding.root)
+            return
+        }
+
+        binding.topAppBar.visibility = View.VISIBLE
+        binding.topDivider.visibility = View.VISIBLE
+        binding.bottomDivider.visibility = View.VISIBLE
+        binding.bottomNav.visibility = View.VISIBLE
+        ViewCompat.requestApplyInsets(binding.root)
+
         val isRoot = supportFragmentManager.backStackEntryCount == 0
         supportActionBar?.setDisplayHomeAsUpEnabled(!isRoot)
         if (!isRoot) {
@@ -106,7 +152,6 @@ class MainActivity : AppCompatActivity(), Navigator {
             binding.topAppBar.navigationIcon = null
         }
 
-        val currentFragment = supportFragmentManager.findFragmentById(R.id.fragmentContainer)
         val navId = when (currentFragment) {
             is HomeFragment -> R.id.nav_home
             is WorkListFragment, is AddWorkFragment -> R.id.nav_work
@@ -163,6 +208,32 @@ class MainActivity : AppCompatActivity(), Navigator {
         val current = supportFragmentManager.findFragmentById(R.id.fragmentContainer)
         if (current is FarmPaymentFragment && current.arguments?.getString("bill") == billId) return
         supportFragmentManager.commit { setReorderingAllowed(true); replace(R.id.fragmentContainer, FarmPaymentFragment.newInstance(billId)); addToBackStack("farm_payment") }
+    }
+
+    private fun navigateToOnboarding() {
+        if (supportFragmentManager.isStateSaved) return
+        clearBackStack()
+        supportFragmentManager.commitNow {
+            setReorderingAllowed(true)
+            replace(R.id.fragmentContainer, OnboardingAuthFragment.newInstance())
+        }
+        updateToolbarForCurrentFragment()
+    }
+
+    override fun navigateToHomeAfterOnboarding() {
+        if (supportFragmentManager.isStateSaved) return
+        clearBackStack()
+        supportFragmentManager.commitNow {
+            setReorderingAllowed(true)
+            replace(R.id.fragmentContainer, HomeFragment.newInstance())
+        }
+        binding.topAppBar.visibility = View.VISIBLE
+        binding.topDivider.visibility = View.VISIBLE
+        binding.bottomDivider.visibility = View.VISIBLE
+        binding.bottomNav.visibility = View.VISIBLE
+        updateBottomNavSelection(R.id.nav_home)
+        updateToolbarForCurrentFragment()
+        ViewCompat.requestApplyInsets(binding.root)
     }
 
     override fun navigateToHome() {

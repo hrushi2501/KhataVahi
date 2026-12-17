@@ -5,15 +5,20 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import java.io.IOException
 
 private val Context.ownerAuthStore by preferencesDataStore(name = "owner_auth_preferences")
 
 /** Identity is useful offline; it is deliberately not proof of cloud authorization. */
-internal class OwnerAuthPreferences(
+class OwnerAuthPreferences(
     context: Context,
     private val store: DataStore<Preferences> = context.applicationContext.ownerAuthStore
 ) {
@@ -22,6 +27,7 @@ internal class OwnerAuthPreferences(
     private val enabledKey = booleanPreferencesKey("cloud_authorization_enabled")
     private val generationKey = longPreferencesKey("authorization_generation")
     private val migratedKey = booleanPreferencesKey("secure_session_migrated")
+    private val onboardingCompletedKey = booleanPreferencesKey("onboarding_completed")
 
     suspend fun identity(): Pair<String?, String?> = store.data.first().let { it[ownerKey] to it[emailKey] }
     suspend fun generation(): Long = store.data.first()[generationKey] ?: 0L
@@ -44,5 +50,18 @@ internal class OwnerAuthPreferences(
     suspend fun markMigrated() { store.edit { it[migratedKey] = true } }
     suspend fun rememberIdentity(owner: String, email: String) {
         store.edit { it[ownerKey] = owner; it[emailKey] = email }
+    }
+
+    fun isOnboardingCompleted(): Boolean = runBlocking(Dispatchers.IO) {
+        val prefs = store.data
+            .catch { exception ->
+                if (exception is IOException) emit(emptyPreferences()) else throw exception
+            }
+            .first()
+        (prefs[onboardingCompletedKey] == true) || (prefs[ownerKey] != null)
+    }
+
+    suspend fun markOnboardingCompleted() {
+        store.edit { it[onboardingCompletedKey] = true }
     }
 }

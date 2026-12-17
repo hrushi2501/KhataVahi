@@ -1,8 +1,12 @@
 package com.farmeraccounts.core.di
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import com.farmeraccounts.core.network.OwnerAuthPreferences
 import com.farmeraccounts.core.network.SupabaseClientProvider
 import com.farmeraccounts.data.local.db.AppDatabase
+import com.farmeraccounts.data.local.preferences.LanguagePreferences
 import com.farmeraccounts.data.local.preferences.ThemePreferencesRepository
 import com.farmeraccounts.data.repository.AuditRepositoryImpl
 import com.farmeraccounts.data.repository.CustomerRepositoryImpl
@@ -56,6 +60,9 @@ interface AppContainer {
     val correctEntryUseCase: CorrectEntryUseCase
 
     // Supabase Cloud Synchronization & Auth
+    val ownerAuthPreferences: OwnerAuthPreferences
+    val languagePreferences: LanguagePreferences
+    val isNetworkAvailable: () -> Boolean
     val supabaseClient: SupabaseClient?
     val authRepository: AuthRepository
     val outboxSyncProcessor: OutboxSyncProcessor?
@@ -129,6 +136,25 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
         CorrectEntryUseCase(customerRepository, workRepository, paymentRepository, expenseRepository)
     }
 
+    override val ownerAuthPreferences: OwnerAuthPreferences by lazy {
+        OwnerAuthPreferences(context)
+    }
+
+    override val languagePreferences: LanguagePreferences by lazy {
+        LanguagePreferences(context)
+    }
+
+    override val isNetworkAvailable: () -> Boolean by lazy {
+        val appContext = context.applicationContext
+        {
+            val connectivityManager =
+                appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            val network = connectivityManager?.activeNetwork
+            val capabilities = network?.let { connectivityManager.getNetworkCapabilities(it) }
+            capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+        }
+    }
+
     override val supabaseClient: SupabaseClient? by lazy {
         SupabaseClientProvider.createClient(context)
     }
@@ -152,7 +178,8 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
             authRepository = authRepository,
             outboxSyncProcessor = outboxSyncProcessor,
             cloudHydrationManager = cloudHydrationManager,
-            supabaseClient = supabaseClient
+            supabaseClient = supabaseClient,
+            isNetworkAvailable = isNetworkAvailable
         )
     }
 }

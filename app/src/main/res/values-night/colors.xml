@@ -32,5 +32,10 @@
     <color name="status_chip_bg">#1B3821</color>
     <color name="glass_tint">#242F23</color>
     <color name="glass_edge">#667A61</color>
+    <!-- Display & Dropdown Surfaces -->
+    <color name="display_surface">#1E221D</color>
+    <color name="display_highlight_surface">#1E3322</color>
+    <color name="dropdown_selected_bg">@color/primary_container</color>
+    <color name="dropdown_border">@color/card_stroke</color>
 </resources>
 

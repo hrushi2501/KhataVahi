@@ -225,4 +225,20 @@
     <string name="recent_activity_subtitle_format">%1$s • %2$s</string>
     <string name="amount_positive_format">+%1$s</string>
     <string name="amount_negative_format">-%1$s</string>
+
+    <!-- First-Visit Onboarding & Sign-In (English) -->
+    <string name="onboarding_app_name">KhataVahi</string>
+    <string name="onboarding_welcome_title">Welcome to KhataVahi</string>
+    <string name="onboarding_welcome_subtitle">Sign in to sync and back up your farm ledger</string>
+    <string name="onboarding_btn_sign_in_sync">Sign In &amp; Sync</string>
+    <string name="onboarding_btn_retry">Retry</string>
+    <string name="onboarding_signing_in">Signing in…</string>
+    <string name="onboarding_restoring_accounts">Restoring your accounts…</string>
+    <string name="onboarding_error_invalid_email">Enter a valid email address</string>
+    <string name="onboarding_error_password_required">Enter your password</string>
+    <string name="onboarding_error_auth_failed">Email or password did not match. Check and try again.</string>
+    <string name="onboarding_error_offline">No internet connection. Turn on mobile data or Wi-Fi and retry.</string>
+    <string name="onboarding_error_fetch_failed">Could not restore your cloud accounts. Please retry.</string>
+    <string name="onboarding_error_not_configured">Cloud service is not configured for this build.</string>
+    <string name="onboarding_error_owner_mismatch">Sign in with the owner account bound to this ledger.</string>
 </resources>

@@ -10,6 +10,7 @@ interface Navigator {
     fun navigateToFarmPayment(billId: String)
     fun navigateToFarmAdjustment(billId: String)
     fun navigateToHome()
+    fun navigateToHomeAfterOnboarding()
     fun navigateToWorkList()
     fun navigateToAddWork(preselectedCustomerId: String? = null)
     fun navigateToCustomers()

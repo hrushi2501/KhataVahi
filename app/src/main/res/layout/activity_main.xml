@@ -16,6 +16,7 @@
         app:titleTextColor="@color/text_primary" />
 
     <View
+        android:id="@+id/topDivider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="@color/divider" />
@@ -27,6 +28,7 @@
         android:layout_weight="1" />
 
     <View
+        android:id="@+id/bottomDivider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="@color/divider" />
@@ -35,10 +37,13 @@
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:minHeight="@dimen/bottom_nav_height"
         android:background="@color/surface"
         app:elevation="4dp"
         app:itemIconTint="@color/bottom_nav_color_selector"
         app:itemTextColor="@color/bottom_nav_color_selector"
+        app:itemPaddingTop="@dimen/bottom_nav_item_padding_vertical"
+        app:itemPaddingBottom="@dimen/bottom_nav_item_padding_vertical"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom_nav_menu" />
 

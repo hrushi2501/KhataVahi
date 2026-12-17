@@ -4,8 +4,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
-import android.widget.AdapterView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -51,15 +49,17 @@ class HomeFragment : Fragment() {
 
         mode = savedInstanceState?.getInt("home_mode") ?: 0
         binding.tvHomeModeLabel.text = DisplayLanguage.text("હિસાબ પસંદ કરો", "Choose accounts")
-        binding.spHomeMode.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item,
-            listOf(DisplayLanguage.text("બધું", "All"), DisplayLanguage.text("ટ્રેક્ટર કામ", "Tractor work"), DisplayLanguage.text("મારું ખેતર", "My farm")))
-        binding.spHomeMode.setSelection(mode)
-        binding.spHomeMode.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                mode = position
-                renderMode(viewModel.uiState.value)
-            }
+        binding.spHomeMode.setItems(
+            listOf(
+                DisplayLanguage.text("બધું", "All"),
+                DisplayLanguage.text("ટ્રેક્ટર કામ", "Tractor work"),
+                DisplayLanguage.text("મારું ખેતર", "My farm")
+            ),
+            mode
+        )
+        binding.spHomeMode.setOnItemSelectedListener { position, _ ->
+            mode = position
+            renderMode(viewModel.uiState.value)
         }
         binding.btnRetryHome.text = DisplayLanguage.text("ફરી પ્રયાસ કરો", "Try again")
         binding.btnRetryHome.setOnClickListener { viewModel.refreshDashboard() }

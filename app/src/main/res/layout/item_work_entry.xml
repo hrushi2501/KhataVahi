@@ -1,21 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.FarmerAccounts.Card.Interactive"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="@dimen/spacing_small"
-    app:cardBackgroundColor="@color/surface"
-    app:cardCornerRadius="@dimen/card_corner_radius"
-    app:cardElevation="0dp"
-    app:strokeColor="@color/card_stroke"
-    app:strokeWidth="1dp">
+    android:layout_marginBottom="@dimen/card_spacing">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="@dimen/list_item_min_height"
         android:orientation="vertical"
-        android:padding="@dimen/spacing_medium">
+        android:padding="@dimen/card_padding">
 
         <!-- Top Row: Customer & Total Amount -->
         <LinearLayout
@@ -28,17 +23,14 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:textColor="@color/text_primary"
-                android:textSize="@dimen/text_size_body"
+                android:textAppearance="@style/TextAppearance.FarmerAccounts.Body"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvTotalAmount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_primary"
-                android:textSize="@dimen/text_size_subtitle"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.FarmerAccounts.SectionTitle" />
 
         </LinearLayout>
 
@@ -47,9 +39,9 @@
             android:id="@+id/tvWorkDetails"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="@dimen/spacing_micro"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Secondary"
             android:textColor="@color/primary"
-            android:textSize="@dimen/text_size_secondary"
             android:textStyle="bold" />
 
         <!-- Subtitle: Date & Tractor -->
@@ -57,27 +49,29 @@
             android:id="@+id/tvTractorAndDate"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textColor="@color/text_secondary"
-            android:textSize="@dimen/text_size_secondary" />
+            android:layout_marginTop="@dimen/spacing_micro"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Secondary" />
 
         <TextView
             android:id="@+id/tvNotes"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textColor="@color/text_secondary"
-            android:textSize="@dimen/text_size_secondary"
+            android:layout_marginTop="@dimen/spacing_micro"
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Secondary"
             android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRecordActions"
             style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_gravity="end" android:minHeight="56dp"
-            android:text="@string/record_actions" android:textSize="18sp" />
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="@dimen/spacing_small"
+            android:minHeight="@dimen/button_min_height"
+            android:text="@string/record_actions"
+            android:textSize="@dimen/text_size_body"
+            android:textStyle="bold" />
 
     </LinearLayout>
 
 </com.google.android.material.card.MaterialCardView>
-

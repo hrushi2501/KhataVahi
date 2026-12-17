@@ -9,7 +9,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="@dimen/screen_gutter">
+        android:paddingHorizontal="@dimen/screen_padding_horizontal"
+        android:paddingVertical="@dimen/screen_padding_vertical">
 
         <!-- Screen Header -->
         <TextView
@@ -17,9 +18,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/title_add_customer"
-            android:textColor="@color/primary"
-            android:textSize="@dimen/text_size_headline"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.FarmerAccounts.Headline"
+            android:textColor="@color/primary" />
 
         <!-- Customer Name Input -->
         <com.google.android.material.textfield.TextInputLayout
@@ -27,7 +27,7 @@
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_large"
+            android:layout_marginTop="@dimen/section_spacing"
             android:hint="@string/label_name"
             app:boxCornerRadiusBottomEnd="@dimen/card_corner_radius"
             app:boxCornerRadiusBottomStart="@dimen/card_corner_radius"
@@ -161,36 +161,43 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRetryCustomer"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+            style="@style/Widget.FarmerAccounts.Button.Outlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="@dimen/min_touch_target"
+            android:layout_marginTop="@dimen/element_spacing"
             android:text="@string/btn_retry"
-            android:textSize="@dimen/text_size_body"
             android:visibility="gone" />
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilCorrectionReason"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="16dp" android:hint="@string/correction_reason"
-            android:visibility="gone">
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/element_spacing"
+            android:hint="@string/correction_reason"
+            android:visibility="gone"
+            app:boxCornerRadiusBottomEnd="@dimen/card_corner_radius"
+            app:boxCornerRadiusBottomStart="@dimen/card_corner_radius"
+            app:boxCornerRadiusTopEnd="@dimen/card_corner_radius"
+            app:boxCornerRadiusTopStart="@dimen/card_corner_radius">
             <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etCorrectionReason" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:minHeight="56dp"
-                android:inputType="textCapSentences|textMultiLine" android:maxLength="500"
-                android:textSize="18sp" />
+                android:id="@+id/etCorrectionReason"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/min_touch_target"
+                android:inputType="textCapSentences|textMultiLine"
+                android:maxLength="500"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_size_body" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSaveCustomer"
-            style="@style/Widget.FarmerAccounts.Button"
+            style="@style/Widget.FarmerAccounts.Button.Primary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_xlarge"
-            android:backgroundTint="@color/primary"
-            android:text="@string/btn_save_customer"
-            android:textColor="@color/on_primary" />
+            android:layout_marginTop="@dimen/section_spacing"
+            android:text="@string/btn_save_customer" />
 
     </LinearLayout>
 

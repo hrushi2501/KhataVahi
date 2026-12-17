@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import androidx.lifecycle.lifecycleScope
 import com.farmeraccounts.FarmerAccountsApp
 import com.farmeraccounts.R
@@ -37,7 +36,7 @@ class FarmPaymentFragment : DurableFormFragment() {
     override fun onViewCreated(view: View, state: Bundle?) {
         val b=requireNotNull(binding)
         (activity as? Navigator)?.setToolbarTitle(getString(R.string.farm_record_payment))
-        b.spBillPaymentMethod.adapter=ArrayAdapter(requireContext(),android.R.layout.simple_spinner_dropdown_item,PaymentMethod.entries.map { it.bilingualTitle() })
+        b.spBillPaymentMethod.setItems(PaymentMethod.entries.map { it.bilingualTitle() })
         b.etBillPaymentDate.setText(LocalDate.now(ZoneId.of("Asia/Kolkata")).toString()); b.tvFarmPaymentError.visibility=View.GONE
         b.etBillPaymentDate.isFocusable = false
         b.etBillPaymentDate.isClickable = true

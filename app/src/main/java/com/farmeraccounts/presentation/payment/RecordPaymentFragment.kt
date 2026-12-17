@@ -6,7 +6,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import android.widget.Toast
 import com.farmeraccounts.presentation.base.DurableFormFragment
 import kotlinx.serialization.json.*
@@ -95,7 +94,7 @@ class RecordPaymentFragment : DurableFormFragment() {
                 selectedWorkEntry = null
                 preselectedWorkEntryId = null
                 lastLoadedWorkCustomerId = null
-                binding.actvWorkEntry.setText("", false)
+                binding.ddWorkEntry.setItems(emptyList(), -1)
                 viewModel.loadWorkForCustomer("")
             }
             viewModel.clearError()
@@ -107,11 +106,8 @@ class RecordPaymentFragment : DurableFormFragment() {
 
     private fun setupPaymentMethods() {
         val methods = PaymentMethod.entries.toTypedArray()
-        val labels = methods.map { it.bilingualTitle() }
-        val adapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, labels)
-        binding.actvPaymentMethod.setAdapter(adapter)
-        binding.actvPaymentMethod.setText(selectedPaymentMethod.bilingualTitle(), false)
-        binding.actvPaymentMethod.setOnItemClickListener { _, _, position, _ ->
+        binding.ddPaymentMethod.setItems(methods.map { it.bilingualTitle() }, methods.indexOf(selectedPaymentMethod).coerceAtLeast(0))
+        binding.ddPaymentMethod.setOnItemSelectedListener { position, _ ->
             selectedPaymentMethod = methods[position]
         }
     }
@@ -225,7 +221,7 @@ class RecordPaymentFragment : DurableFormFragment() {
                             binding.tvSaveError.visibility = View.GONE
                             selectedWorkEntry = null
                             preselectedWorkEntryId = null
-                            binding.actvWorkEntry.setText("", false)
+                            binding.ddWorkEntry.setItems(emptyList(), -1)
                             lastLoadedWorkCustomerId = c.id
                             viewModel.loadWorkForCustomer(c.id)
                         }
@@ -242,20 +238,23 @@ class RecordPaymentFragment : DurableFormFragment() {
                             options.add("${com.farmeraccounts.core.util.DisplayLanguage.workType(w.workType)} ($amt)")
                         }
 
-                        val adapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, options)
-                        binding.actvWorkEntry.setAdapter(adapter)
                         val wantedWork = selectedWorkEntry?.id ?: preselectedWorkEntryId
                         selectedWorkEntry = entries.find { it.id == wantedWork }
                         invalidWorkSelection = wantedWork != null && selectedWorkEntry == null
                         if (invalidWorkSelection) preselectedWorkEntryId = wantedWork
-                        val selectedIndex = entries.indexOfFirst { it.id == selectedWorkEntry?.id } + 1
-                        binding.actvWorkEntry.setText(if (invalidWorkSelection) "" else options[selectedIndex], false)
-                        binding.tilWorkEntry.error = if (invalidWorkSelection) getString(R.string.reference_changed) else null
+                        val selectedIndex = if (invalidWorkSelection) -1 else entries.indexOfFirst { it.id == selectedWorkEntry?.id } + 1
+                        binding.ddWorkEntry.setItems(options, selectedIndex)
+                        if (invalidWorkSelection) {
+                            binding.tvWorkEntryError.text = getString(R.string.reference_changed)
+                            binding.tvWorkEntryError.visibility = View.VISIBLE
+                        } else {
+                            binding.tvWorkEntryError.visibility = View.GONE
+                        }
 
-                        binding.actvWorkEntry.setOnItemClickListener { _, _, position, _ ->
+                        binding.ddWorkEntry.setOnItemSelectedListener { position, _ ->
                             preselectedWorkEntryId = null
                             invalidWorkSelection = false
-                            binding.tilWorkEntry.error = null
+                            binding.tvWorkEntryError.visibility = View.GONE
                             selectedWorkEntry = if (position > 0) entries[position - 1] else null
                         }
                     }
@@ -280,8 +279,9 @@ class RecordPaymentFragment : DurableFormFragment() {
     private fun validateForm(): Boolean {
         var firstInvalid: View? = null
         if (invalidWorkSelection) {
-            binding.tilWorkEntry.error = getString(R.string.reference_changed)
-            firstInvalid = binding.actvWorkEntry
+            binding.tvWorkEntryError.text = getString(R.string.reference_changed)
+            binding.tvWorkEntryError.visibility = View.VISIBLE
+            firstInvalid = binding.ddWorkEntry
         }
         binding.tilCustomer.error = if (selectedCustomer == null) {
             if (firstInvalid == null) firstInvalid = binding.actvCustomer

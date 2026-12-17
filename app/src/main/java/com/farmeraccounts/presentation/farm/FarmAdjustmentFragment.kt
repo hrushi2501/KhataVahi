@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import androidx.lifecycle.lifecycleScope
 import com.farmeraccounts.FarmerAccountsApp
 import com.farmeraccounts.R
@@ -18,6 +17,7 @@ import com.farmeraccounts.databinding.FragmentFarmAdjustmentBinding
 import com.farmeraccounts.domain.farm.*
 import com.farmeraccounts.domain.model.MutationContext
 import com.farmeraccounts.navigation.Navigator
+import com.farmeraccounts.presentation.base.CustomDropdown
 import com.farmeraccounts.presentation.base.DurableFormFragment
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.*
@@ -33,7 +33,7 @@ class FarmAdjustmentFragment : DurableFormFragment() {
     private var payments:List<ExpenseEventEntity> = emptyList(); private var savedPayment:String?=null
     private val allocationInputs=linkedMapOf<String,android.widget.EditText>()
     private var savedAllocations:Map<String,String> = emptyMap()
-    private val allocationPurposes=linkedMapOf<String,android.widget.Spinner>()
+    private val allocationPurposes=linkedMapOf<String, CustomDropdown>()
     private var savedPurposes:Map<String,String> = emptyMap()
     private var binding:FragmentFarmAdjustmentBinding?=null
     private val db get()=(requireActivity().application as FarmerAccountsApp).container.database
@@ -44,7 +44,7 @@ class FarmAdjustmentFragment : DurableFormFragment() {
         val b=requireNotNull(binding); (activity as? Navigator)?.setToolbarTitle(getString(R.string.farm_adjust_bill))
         b.tvAdjustmentType.text=text("સુધારાનો પ્રકાર", "Correction type")
         b.tvAdjustmentPayment.text=text("પરત માટે મૂળ ચૂકવણી", "Original payment for refund or reversal")
-        b.spAdjustmentType.adapter=ArrayAdapter(requireContext(),android.R.layout.simple_spinner_dropdown_item,listOf(text("બિલની રકમ ઘટાડો", "Reduce bill"),text("બિલની રકમ વધારો", "Increase bill"),text("રોકડ પરત મળ્યું", "Cash refund"),text("ચૂકવણી સુધારો", "Reverse payment"),text("ફાળવણી બદલો", "Reclassify allocation")))
+        b.spAdjustmentType.setItems(listOf(text("બિલની રકમ ઘટાડો", "Reduce bill"),text("બિલની રકમ વધારો", "Increase bill"),text("રોકડ પરત મળ્યું", "Cash refund"),text("ચૂકવણી સુધારો", "Reverse payment"),text("ફાળવણી બદલો", "Reclassify allocation")))
         b.etAdjustmentDate.setText(LocalDate.now(ZoneId.of("Asia/Kolkata")).toString()); b.btnSaveAdjustment.isEnabled=false
         b.etAdjustmentDate.isFocusable = false
         b.etAdjustmentDate.isClickable = true
@@ -70,8 +70,8 @@ class FarmAdjustmentFragment : DurableFormFragment() {
                 bill=repo.getBill(draftEntityId); payments=db.farmDao().events(draftEntityId).filter { it.eventType=="PAYMENT" && !it.isDeleted }
                 val balanceText = text("બિલ", "Bill") + ": ${formatPaiseForLanguage(bill!!.effectiveCostPaise)}  " + text("ચૂકવેલ", "Paid") + ": ${formatPaiseForLanguage(bill!!.paidPaise)}"
                 b.tvAdjustmentBalance.text = balanceText
-                b.spAdjustmentPayment.adapter=ArrayAdapter(requireContext(),android.R.layout.simple_spinner_dropdown_item,listOf(text("ચૂકવણી પસંદ કરો", "Select payment"))+payments.map { "${java.time.Instant.ofEpochMilli(it.eventDate).atZone(ZoneId.of("Asia/Kolkata")).toLocalDate()} · ${formatPaiseForLanguage(it.amountPaise)}" })
-                b.spAdjustmentPayment.setSelection((payments.indexOfFirst { it.id==savedPayment }+1).coerceAtLeast(0))
+                val paymentLabels = listOf(text("ચૂકવણી પસંદ કરો", "Select payment"))+payments.map { "${java.time.Instant.ofEpochMilli(it.eventDate).atZone(ZoneId.of("Asia/Kolkata")).toLocalDate()} · ${formatPaiseForLanguage(it.amountPaise)}" }
+                b.spAdjustmentPayment.setItems(paymentLabels, (payments.indexOfFirst { it.id==savedPayment }+1).coerceAtLeast(0))
                 allocationInputs.clear(); allocationPurposes.clear(); b.allocationEditor.removeAllViews()
                 if (bill!!.allocations.isNotEmpty()) {
                     val heading=android.widget.TextView(requireContext()).apply { textSize=18f; text=text("દરેક ફાળવણીની નવી રકમ દાખલ કરો", "Enter each updated allocation") }
@@ -84,11 +84,11 @@ class FarmAdjustmentFragment : DurableFormFragment() {
                             hint=if(line.purpose==ExpensePurpose.OWN_FARM.name) text("ખેતર હિસ્સો", "Farm share") else text("ટ્રેક્ટર હિસ્સો", "Tractor share")
                             setText(savedAllocations[line.id] ?: "${line.amountPaise / 100}.${(line.amountPaise % 100).toString().padStart(2,'0')}")
                         }
-                        val purpose=android.widget.Spinner(requireContext()).apply {
-                            minimumHeight=(56*resources.displayMetrics.density).toInt()
-                            adapter=ArrayAdapter(requireContext(),android.R.layout.simple_spinner_dropdown_item,
-                                listOf(text("ટ્રેક્ટર કામ", "Tractor work"), text("મારું ખેતર", "My farm")))
-                            setSelection(if ((savedPurposes[line.id] ?: line.purpose)==ExpensePurpose.OWN_FARM.name) 1 else 0)
+                        val purpose=CustomDropdown(requireContext()).apply {
+                            setItems(
+                                listOf(text("ટ્રેક્ટર કામ", "Tractor work"), text("મારું ખેતર", "My farm")),
+                                if ((savedPurposes[line.id] ?: line.purpose)==ExpensePurpose.OWN_FARM.name) 1 else 0
+                            )
                             isEnabled=b.spAdjustmentType.selectedItemPosition==4
                             contentDescription=text("ફાળવણીનો હેતુ", "Allocation purpose")
                         }
@@ -99,11 +99,11 @@ class FarmAdjustmentFragment : DurableFormFragment() {
                     val heading=android.widget.TextView(requireContext()).apply { textSize=18f; text=text("બિલ વધારવા માટે ફાળવણી પસંદ કરો", "Select allocation for bill increase") }
                     b.allocationEditor.addView(heading)
                     val newKey = NEW_ALLOCATION_KEY
-                    val purpose=android.widget.Spinner(requireContext()).apply {
-                        minimumHeight=(56*resources.displayMetrics.density).toInt()
-                        adapter=ArrayAdapter(requireContext(),android.R.layout.simple_spinner_dropdown_item,
-                            listOf(text("ટ્રેક્ટર કામ", "Tractor work"), text("મારું ખેતર", "My farm")))
-                        setSelection(if (savedPurposes[newKey]==ExpensePurpose.OWN_FARM.name) 1 else 0)
+                    val purpose=CustomDropdown(requireContext()).apply {
+                        setItems(
+                            listOf(text("ટ્રેક્ટર કામ", "Tractor work"), text("મારું ખેતર", "My farm")),
+                            if (savedPurposes[newKey]==ExpensePurpose.OWN_FARM.name) 1 else 0
+                        )
                         isEnabled=b.spAdjustmentType.selectedItemPosition==1
                         contentDescription=text("ફાળવણીનો હેતુ", "Allocation purpose")
                     }
@@ -117,15 +117,12 @@ class FarmAdjustmentFragment : DurableFormFragment() {
                     allocationPurposes[newKey]=purpose; b.allocationEditor.addView(purpose)
                     allocationInputs[newKey]=field; b.allocationEditor.addView(field)
                 }
-                b.spAdjustmentType.onItemSelectedListener=object : android.widget.AdapterView.OnItemSelectedListener {
-                    override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
-                    override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
-                        val hasExistingAllocations = bill?.allocations?.isNotEmpty() == true
-                        allocationPurposes.values.forEach {
-                            it.isEnabled = if (hasExistingAllocations) position == 4 else position == 1
-                        }
-                        updateAmountVisibility(b, position)
+                b.spAdjustmentType.setOnItemSelectedListener { position, _ ->
+                    val hasExistingAllocations = bill?.allocations?.isNotEmpty() == true
+                    allocationPurposes.values.forEach {
+                        it.isEnabled = if (hasExistingAllocations) position == 4 else position == 1
                     }
+                    updateAmountVisibility(b, position)
                 }
                 b.btnSaveAdjustment.isEnabled=true
             } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled } catch (_:Exception) { b.tvAdjustmentError.text=text("બિલ ખોલી શકાયું નથી", "Could not load bill"); b.tvAdjustmentError.visibility=View.VISIBLE }
