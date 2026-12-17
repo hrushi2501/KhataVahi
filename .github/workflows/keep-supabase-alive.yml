@@ -1,0 +1,34 @@
+name: Keep Supabase Alive
+
+on:
+  schedule:
+    # Once per day at 03:17 UTC (08:47 IST)
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keep-supabase-alive
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Increment Supabase keepalive counter
+        run: |
+          SUPABASE_URL="$(grep -E '^SUPABASE_URL=' supabase.properties | cut -d'=' -f2- | tr -d '\r')"
+          SUPABASE_KEY="$(grep -E '^SUPABASE_PUBLISHABLE_KEY=' supabase.properties | cut -d'=' -f2- | tr -d '\r')"
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then
+            echo "Missing SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY in supabase.properties"
+            exit 1
+          fi
+          curl --fail-with-body -sS -X POST \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            "$SUPABASE_URL/rest/v1/rpc/keepalive_ping"
+          echo ""
