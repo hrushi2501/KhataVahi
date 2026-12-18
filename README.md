@@ -2,6 +2,8 @@
 
 A private native Android account book for tractor work in Gujarat. Kotlin, XML/ViewBinding, Material Components, Room, coroutines, WorkManager and Supabase. Gujarati and simple English are separate selectable languages; Light is the default, with an explicit persistent Dark toggle.
 
+[Why changing the customer’s name clears the selected job](https://www.hrushi.tech/work/khatavahi/)
+
 ## Current implementation
 
 - Customers, spelling-tolerant local search, possible-duplicate warnings and identity-safe customer pickers.
